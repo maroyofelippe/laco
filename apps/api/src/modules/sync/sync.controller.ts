@@ -35,7 +35,7 @@ export class SyncController {
   async changes(@Family() ctx: FamilyContext, @Query() q: ChangesQuery) {
     const since = q.since ? new Date(q.since).toISOString() : null;
     const sinceSql = since ? since.replace('T', ' ').replace('Z', '') : null;
-    const now = (await sql<{ n: string }>`SELECT NOW(3) AS n`.execute(this.db)).rows[0].n; // ISO (typeCast)
+    const now = (await sql<{ n: string }>`SELECT NOW() AS n`.execute(this.db)).rows[0].n; // ISO (typeCast)
     const limit = q.limit ?? 500;
 
     const { rows: transactions, hasMore } = await this.txs.changesSince(ctx, since, limit);

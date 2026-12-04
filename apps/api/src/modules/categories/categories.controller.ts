@@ -43,7 +43,7 @@ export class CategoriesController {
   async list(@Family() ctx: FamilyContext, @Query() q: ListCategoriesQuery) {
     let query = this.db.selectFrom('categories').selectAll().where('family_id', '=', ctx.familyId);
     if (q.kind) query = query.where('kind', '=', q.kind);
-    if (!q.includeInactive) query = query.where('is_active', '=', 1);
+    if (!q.includeInactive) query = query.where('is_active', '=', true);
     const rows = await query.orderBy('kind').orderBy('name').execute();
     return rows.map(toCategoryDto);
   }

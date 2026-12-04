@@ -1,0 +1,17 @@
+# Configuração recomendada para o PostgreSQL LOCAL de desenvolvimento do Laço.
+# Acrescente estas linhas ao postgresql.conf do seu servidor (ou crie um arquivo em conf.d/) e reinicie:
+#   Linux   : /etc/postgresql/<versão>/main/postgresql.conf   (sudo systemctl restart postgresql)
+#   macOS   : /opt/homebrew/var/postgresql@<versão>/postgresql.conf   (brew services restart postgresql@<versão>)
+#   Windows : C:\Program Files\PostgreSQL\<versão>\data\postgresql.conf   (services.msc → postgresql-x64-<versão>)
+
+# Só aceita conexões da própria máquina
+listen_addresses = 'localhost'
+
+# Datas em UTC (a API também força UTC em cada conexão)
+timezone = 'UTC'
+
+# Senhas armazenadas com SCRAM (o padrão nas versões atuais)
+password_encryption = scram-sha-256
+
+# Observação sobre o banco: crie-o em UTF8 (o `npm run db:setup` herda o padrão do servidor;
+# `initdb -E UTF8` ou um locale UTF-8 no sistema garantem isso). Confira com `npm run db:doctor`.

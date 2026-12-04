@@ -16,7 +16,7 @@ export class AccountsService {
       .selectFrom('transactions')
       .select([
         'account_id',
-        sql<string>`COALESCE(SUM(CASE WHEN type IN ('INCOME','TRANSFER_IN') THEN amount ELSE -amount END), 0)`.as('delta'),
+        sql<string>`COALESCE(SUM(CASE WHEN type IN ('INCOME','TRANSFER_IN') THEN amount ELSE -amount END), 0.00)`.as('delta'),
       ])
       .where('family_id', '=', familyId)
       .where('account_id', 'in', accountIds)

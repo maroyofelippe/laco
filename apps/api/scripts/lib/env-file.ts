@@ -10,7 +10,8 @@ export function envFile() {
   let text = readFileSync(ENV_PATH, 'utf8');
   const get = (k: string) => {
     const m = text.match(new RegExp(`^${k}=(.*)$`, 'm'));
-    return m ? m[1].replace(/^"(.*)"$/, '$1').trim() : undefined;
+    // Remove aspas simples ou duplas em volta do valor, como o dotenv faz
+    return m ? m[1].trim().replace(/^(["'])(.*)\1$/, '$2') : undefined;
   };
   const set = (k: string, v: string) => {
     const line = `${k}=${v}`;

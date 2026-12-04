@@ -46,7 +46,7 @@ export class AlertsController {
     // Marca como entregue (o app recebeu)
     const undelivered = rows.map((r) => r.id);
     if (undelivered.length) {
-      await this.db.updateTable('alert_receipts').set({ delivered_at: sql`NOW(3)` as never }).where('user_id', '=', ctx.userId).where('alert_id', 'in', undelivered).where('delivered_at', 'is', null).execute();
+      await this.db.updateTable('alert_receipts').set({ delivered_at: sql`NOW()` as never }).where('user_id', '=', ctx.userId).where('alert_id', 'in', undelivered).where('delivered_at', 'is', null).execute();
     }
     const unread = await this.db
       .selectFrom('alert_receipts as r')
@@ -76,7 +76,7 @@ export class AlertsController {
   async read(@Family() ctx: FamilyContext, @Param('id', ParseUUIDPipe) id: string) {
     const r = await this.db
       .updateTable('alert_receipts')
-      .set({ read_at: sql`COALESCE(read_at, NOW(3))` as never })
+      .set({ read_at: sql`COALESCE(read_at, NOW())` as never })
       .where('alert_id', '=', id)
       .where('user_id', '=', ctx.userId)
       .where('alert_id', 'in', (eb) => eb.selectFrom('alerts').select('id').where('family_id', '=', ctx.familyId))

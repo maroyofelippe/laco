@@ -173,7 +173,7 @@ export class CardsController {
     const open = await this.db.selectFrom('card_statements').selectAll().where('card_id', '=', c.id).where('reference_month', '=', current.referenceMonth).executeTakeFirst();
     const unpaid = await this.db
       .selectFrom('card_statements')
-      .select(sql<string>`COALESCE(SUM(GREATEST(total_amount - paid_amount, 0)), 0)`.as('used'))
+      .select(sql<string>`COALESCE(SUM(GREATEST(total_amount - paid_amount, 0.00)), 0.00)`.as('used'))
       .where('card_id', '=', c.id)
       .where('status', '<>', 'PAID')
       .executeTakeFirstOrThrow();

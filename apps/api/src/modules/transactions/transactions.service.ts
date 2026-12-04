@@ -51,8 +51,8 @@ export class TransactionsService {
     const totals = await base
       .clearSelect()
       .select([
-        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0 END), 0)`.as('income'),
-        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0 END), 0)`.as('expense'),
+        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0.00 END), 0.00)`.as('income'),
+        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0.00 END), 0.00)`.as('expense'),
       ])
       .executeTakeFirstOrThrow();
 

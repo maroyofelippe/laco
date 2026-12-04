@@ -68,7 +68,7 @@ export class LimitsService {
   async consumption(limit: SpendingLimit, p: Period, trx: Db = this.db): Promise<string> {
     let q = trx
       .selectFrom('transactions')
-      .select(sql<string>`COALESCE(SUM(amount), 0)`.as('total'))
+      .select(sql<string>`COALESCE(SUM(amount), 0.00)`.as('total'))
       .where('family_id', '=', limit.family_id)
       .where('type', '=', 'EXPENSE')
       .where('deleted_at', 'is', null)
@@ -106,7 +106,7 @@ export class LimitsService {
   async evaluateAfterChange(familyId: string, changes: TxChange[]) {
     const expenses = changes.filter((c) => c.type === 'EXPENSE');
     if (!expenses.length) return [];
-    const limits = await this.db.selectFrom('spending_limits').selectAll().where('family_id', '=', familyId).where('is_active', '=', 1).execute();
+    const limits = await this.db.selectFrom('spending_limits').selectAll().where('family_id', '=', familyId).where('is_active', '=', true).execute();
     const jobs = new Map<string, { limit: SpendingLimit; date: string }>();
     for (const limit of limits) {
       const cats = limit.scope_type === 'CATEGORY' ? await this.categoryScope(limit) : [];
@@ -128,7 +128,7 @@ export class LimitsService {
   }
 
   async reevaluateAll(familyId: string) {
-    const limits = await this.db.selectFrom('spending_limits').selectAll().where('family_id', '=', familyId).where('is_active', '=', 1).execute();
+    const limits = await this.db.selectFrom('spending_limits').selectAll().where('family_id', '=', familyId).where('is_active', '=', true).execute();
     const out = [];
     for (const l of limits) out.push(...(await this.evaluate(l, today())));
     return out;
@@ -170,7 +170,7 @@ export class LimitsService {
             fresh.push({ id: a.id, seq: String(seq), threshold: th });
           }
         } else if (a && a.status === 'ACTIVE' && pct < th - HYSTERESIS_PCT) {
-          await trx.updateTable('alerts').set({ status: 'RESOLVED', resolved_at: sql`NOW(3)` as never }).where('id', '=', a.id).execute();
+          await trx.updateTable('alerts').set({ status: 'RESOLVED', resolved_at: sql`NOW()` as never }).where('id', '=', a.id).execute();
         }
       }
 
@@ -178,7 +178,7 @@ export class LimitsService {
         const recipients = await this.recipients(limit, trx);
         for (const f of fresh) {
           if (recipients.length) {
-            await trx.insertInto('alert_receipts').ignore().values(recipients.map((u) => ({ alert_id: f.id, user_id: u }))).execute();
+            await trx.insertInto('alert_receipts').onConflict((oc) => oc.doNothing()).values(recipients.map((u) => ({ alert_id: f.id, user_id: u }))).execute();
           }
         }
       }
@@ -193,8 +193,8 @@ export class LimitsService {
   }
 
   private async nextSeq(trx: Db): Promise<number> {
-    await sql`UPDATE sequences SET value = LAST_INSERT_ID(value + 1) WHERE name = 'alert_seq'`.execute(trx);
-    const r = await sql<{ v: string }>`SELECT LAST_INSERT_ID() AS v`.execute(trx);
+    // O UPDATE trava a linha até o commit da transação: seq segue a ordem de commit
+    const r = await sql<{ v: string }>`UPDATE sequences SET value = value + 1 WHERE name = 'alert_seq' RETURNING value AS v`.execute(trx);
     return Number(r.rows[0].v);
   }
 

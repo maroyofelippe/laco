@@ -21,7 +21,7 @@ export class BudgetsService {
       .where('family_id', '=', ctx.familyId)
       .where('kind', '=', 'EXPENSE')
       .where('parent_id', 'is', null)
-      .where('is_active', '=', 1)
+      .where('is_active', '=', true)
       .orderBy('name')
       .execute();
     const planned = new Map(

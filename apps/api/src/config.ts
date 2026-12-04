@@ -11,7 +11,7 @@ function req(name: string, fallback?: string): string {
 const pem = (v: string) => v.replace(/\\n/g, '\n');
 
 /**
- * CA do servidor MySQL (ex.: ca.pem do Aiven). DB_SSL_CA aceita o caminho do arquivo
+ * CA do servidor PostgreSQL (para TLS com certificado próprio). DB_SSL_CA aceita o caminho do arquivo
  * (relativo à pasta da API ou ao diretório atual) ou o próprio PEM, com \n literais.
  */
 function resolveDbCa(): { path?: string; pem?: string } {
@@ -37,23 +37,23 @@ export const config = {
   storageDir: process.env.STORAGE_DIR || require('node:path').join(process.cwd(), 'storage'),
   problemTypeBase: process.env.PROBLEM_TYPE_BASE || 'urn:laco:erro:',
   /**
-   * MySQL instalado localmente (sem Docker). Dois usuários com privilégio mínimo:
+   * PostgreSQL instalado localmente (sem Docker). Dois papéis com privilégio mínimo:
    * - app (DB_USER): só SELECT/INSERT/UPDATE/DELETE — usado pela API em execução;
-   * - migrator (DB_MIGRATION_USER): DDL — usado apenas por db:migrate / db:reset / testes.
-   * DB_SOCKET (opcional) conecta pelo socket Unix em vez de TCP (Linux/macOS).
+   * - migrator (DB_MIGRATION_USER): dono do banco, executa DDL — usado apenas por db:migrate / db:reset / testes.
+   * DB_SOCKET (opcional) é a PASTA do socket Unix (ex.: /var/run/postgresql), em vez de TCP.
    */
   db: {
     host: req('DB_HOST', '127.0.0.1'),
-    port: Number(process.env.DB_PORT ?? 3306),
+    port: Number(process.env.DB_PORT ?? 5432),
     socketPath: process.env.DB_SOCKET || undefined,
     user: req('DB_USER', 'laco_app'),
     password: process.env.DB_PASSWORD ?? '',
     database: req('DB_NAME', 'laco'),
     testDatabase: process.env.DB_TEST_NAME || 'laco_test',
     ssl: dbSsl,
-    /** Caminho do arquivo da CA (para mysql/mysqldump); indefinido se DB_SSL_CA for o PEM em linha. */
+    /** Caminho do arquivo da CA (para pg_dump/psql); indefinido se DB_SSL_CA for o PEM em linha. */
     sslCaPath: dbCa.path,
-    /** Opções TLS prontas para o mysql2: valida o certificado e usa a CA própria quando informada. */
+    /** Opções TLS prontas para o driver pg: valida o certificado e usa a CA própria quando informada. */
     sslOptions: dbSsl ? { rejectUnauthorized: true, ...(dbCa.pem ? { ca: dbCa.pem } : {}) } : undefined,
     migrationUser: process.env.DB_MIGRATION_USER || 'laco_migrator',
     migrationPassword: process.env.DB_MIGRATION_PASSWORD ?? '',

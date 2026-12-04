@@ -1,8 +1,8 @@
 /**
- * Backup lógico do MySQL local com mysqldump, compactado em gzip.
+ * Backup lógico do PostgreSQL local com pg_dump (SQL puro), compactado em gzip.
  *   npm run db:backup                    → backups/laco-AAAAMMDD-HHMMSS.sql.gz
- * Mantém os últimos BACKUP_KEEP arquivos (padrão 14). Consistente sem travar a API
- * (--single-transaction, InnoDB). Usa o usuário de migrações via arquivo de opções temporário.
+ * Mantém os últimos BACKUP_KEEP arquivos (padrão 14). O pg_dump lê um snapshot consistente
+ * sem travar a API. Usa o papel de migrações (dono das tabelas) via arquivo de senhas temporário.
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { createGzip } from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import { config } from '../src/config';
 import { ROOT } from './lib/env-file';
-import { findTool, withOptionFile } from './lib/mysql-tools';
+import { findTool, withPgEnv } from './lib/pg-tools';
 
 async function main() {
   const dir = process.env.BACKUP_DIR || join(ROOT, 'backups');
@@ -19,17 +19,14 @@ async function main() {
   mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
   const file = join(dir, `${config.db.database}-${stamp}.sql.gz`);
-  const dump = findTool('mysqldump');
+  const dump = findTool('pg_dump');
 
-  await withOptionFile(
-    { user: config.db.migrationUser, password: config.db.migrationPassword, host: config.db.host, port: config.db.port, socket: config.db.socketPath, ssl: config.db.ssl, sslCa: config.db.sslCaPath },
-    async (optFile) => {
-      // Sem --databases: o dump não traz CREATE DATABASE/USE, então pode ser restaurado em qualquer
-      // banco (ex.: backup do "laco" local restaurado em "defaultdb" no Aiven).
-      const child = spawn(dump, [
-        `--defaults-extra-file=${optFile}`, '--single-transaction', '--quick', '--routines', '--triggers', '--events',
-        '--no-tablespaces', '--set-gtid-purged=OFF', '--default-character-set=utf8mb4', '--hex-blob', config.db.database,
-      ]);
+  await withPgEnv(
+    { user: config.db.migrationUser, password: config.db.migrationPassword, database: config.db.database, host: config.db.host, port: config.db.port, socket: config.db.socketPath, ssl: config.db.ssl, sslCa: config.db.sslCaPath },
+    async (env) => {
+      // Sem dono/privilégios no dump e com --clean: pode ser restaurado em qualquer banco/papel
+      // (ex.: backup do "laco" local restaurado em outro servidor), substituindo as tabelas existentes.
+      const child = spawn(dump, ['--format=plain', '--no-owner', '--no-privileges', '--clean', '--if-exists', '--encoding=UTF8'], { env });
       let stderr = '';
       child.stderr.on('data', (d) => (stderr += d));
       const done = new Promise<number>((res) => child.on('close', res));
@@ -37,7 +34,7 @@ async function main() {
       const code = await done;
       if (code !== 0) {
         rmSync(file, { force: true });
-        throw new Error(`mysqldump falhou (código ${code}): ${stderr.trim()}`);
+        throw new Error(`pg_dump falhou (código ${code}): ${stderr.trim()}`);
       }
     },
   );

@@ -24,13 +24,13 @@ export class PushService {
         .select('r.alert_id')
         .where('r.user_id', '=', userId)
         .where('a.limit_id', '=', alert.limit_id)
-        .where('r.push_sent_at', '>', sql<string>`NOW(3) - INTERVAL ${PER_LIMIT_HOURS} HOUR`)
+        .where('r.push_sent_at', '>', sql<string>`NOW() - make_interval(hours => ${PER_LIMIT_HOURS})`)
         .executeTakeFirst();
       const today = await this.db
         .selectFrom('alert_receipts')
         .select((eb) => eb.fn.countAll<number>().as('n'))
         .where('user_id', '=', userId)
-        .where('push_sent_at', '>', sql<string>`NOW(3) - INTERVAL 1 DAY`)
+        .where('push_sent_at', '>', sql<string>`NOW() - INTERVAL '1 day'`)
         .executeTakeFirstOrThrow();
       if (recentForLimit || Number(today.n) >= PER_USER_DAY) continue; // fica só na lista do app
 
@@ -40,7 +40,7 @@ export class PushService {
       }
       await this.db
         .updateTable('alert_receipts')
-        .set({ push_sent_at: sql`NOW(3)` as never })
+        .set({ push_sent_at: sql`NOW()` as never })
         .where('alert_id', '=', alert.id)
         .where('user_id', '=', userId)
         .execute();

@@ -56,7 +56,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   private async reserve(userId: string, key: string, hash: string): Promise<{ status: number; body: unknown } | null> {
     const ins = await this.db
       .insertInto('idempotency_keys')
-      .ignore()
+      .onConflict((oc) => oc.doNothing())
       .values({ user_id: userId, idem_key: key, request_hash: hash, response_status: 0, response_body: 'null' })
       .executeTakeFirst();
     if (Number(ins.numInsertedOrUpdatedRows ?? 0) > 0) return null;

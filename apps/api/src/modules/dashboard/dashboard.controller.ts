@@ -54,8 +54,8 @@ export class DashboardController {
     const sums = q
       ? await q
           .select([
-            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0 END), 0)`.as('income'),
-            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0 END), 0)`.as('expense'),
+            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0.00 END), 0.00)`.as('income'),
+            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0.00 END), 0.00)`.as('expense'),
             sql<number>`COUNT(*)`.as('count'),
           ])
           .executeTakeFirstOrThrow()
@@ -73,7 +73,7 @@ export class DashboardController {
     let stQ = this.db
       .selectFrom('card_statements as s')
       .innerJoin('credit_cards as k', 'k.id', 's.card_id')
-      .select(sql<string>`COALESCE(SUM(GREATEST(s.total_amount - s.paid_amount, 0)), 0)`.as('open'))
+      .select(sql<string>`COALESCE(SUM(GREATEST(s.total_amount - s.paid_amount, 0.00)), 0.00)`.as('open'))
       .where('s.family_id', '=', ctx.familyId)
       .where('k.deleted_at', 'is', null)
       .where('s.status', '<>', 'PAID');
@@ -126,12 +126,12 @@ export class DashboardController {
       .select([
         't.member_user_id as userId',
         'u.name',
-        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0 END), 0)`.as('expense'),
-        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0 END), 0)`.as('income'),
+        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0.00 END), 0.00)`.as('expense'),
+        sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0.00 END), 0.00)`.as('income'),
       ])
       .where('t.type', 'in', ['EXPENSE', 'INCOME'])
       .groupBy(['t.member_user_id', 'u.name'])
-      .orderBy(sql`SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0 END)`, 'desc')
+      .orderBy(sql`SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0.00 END)`, 'desc')
       .execute();
     return { period: { from: f.from, to: f.to }, items: rows.map((r) => ({ userId: r.userId, name: r.name ?? 'Sem membro', expense: r.expense, income: r.income })) };
   }
@@ -146,11 +146,11 @@ export class DashboardController {
     const rows = q
       ? await q
           .select([
-            sql<string>`DATE_FORMAT(t.occurred_on, '%Y-%m')`.as('month'),
-            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0 END), 0)`.as('income'),
-            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0 END), 0)`.as('expense'),
+            sql<string>`to_char(t.occurred_on, 'YYYY-MM')`.as('month'),
+            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE 0.00 END), 0.00)`.as('income'),
+            sql<string>`COALESCE(SUM(CASE WHEN t.type = 'EXPENSE' THEN t.amount ELSE 0.00 END), 0.00)`.as('expense'),
           ])
-          .groupBy(sql`DATE_FORMAT(t.occurred_on, '%Y-%m')`)
+          .groupBy(sql`to_char(t.occurred_on, 'YYYY-MM')`)
           .execute()
       : [];
     const byMonth = new Map(rows.map((r) => [r.month, r]));
@@ -167,7 +167,7 @@ export class DashboardController {
   @Get('limits-vs-actual')
   @ApiOperation({ summary: 'Limites ativos com consumo do período atual' })
   async limitsVsActual(@Family() ctx: FamilyContext) {
-    const rows = await this.db.selectFrom('spending_limits').selectAll().where('family_id', '=', ctx.familyId).where('is_active', '=', 1).orderBy('name').execute();
+    const rows = await this.db.selectFrom('spending_limits').selectAll().where('family_id', '=', ctx.familyId).where('is_active', '=', true).orderBy('name').execute();
     const items = [];
     for (const l of rows) {
       const s = await this.limits.snapshot(l);

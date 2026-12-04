@@ -45,8 +45,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       const body = exception.getResponse();
       detail = typeof body === 'string' ? body : ((body as { message?: string }).message ?? exception.message);
       if (Array.isArray(detail)) detail = detail.join('; ');
-    } else if (isMysqlError(exception)) {
-      ({ status, code, detail } = mapMysqlError(exception));
+    } else if (isPgError(exception)) {
+      ({ status, code, detail } = mapPgError(exception));
     }
 
     if (status >= 500) this.logger.error({ err: exception, requestId }, 'Erro não tratado');
@@ -67,21 +67,21 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 }
 
-function isMysqlError(e: unknown): e is { code: string; errno: number; sqlMessage?: string } {
-  return typeof e === 'object' && e !== null && 'errno' in e && 'code' in e;
+/** Erro do driver pg (DatabaseError): `code` é o SQLSTATE de 5 caracteres. */
+function isPgError(e: unknown): e is { code: string; detail?: string; constraint?: string } {
+  return typeof e === 'object' && e !== null && 'severity' in e && typeof (e as { code?: unknown }).code === 'string' && /^[0-9A-Z]{5}$/.test((e as unknown as { code: string }).code);
 }
 
-function mapMysqlError(e: { code: string; errno: number; sqlMessage?: string }) {
+function mapPgError(e: { code: string; detail?: string }) {
   switch (e.code) {
-    case 'ER_DUP_ENTRY':
+    case '23505': // unique_violation
       return { status: 409, code: 'DUPLICATE', detail: 'Já existe um registro com esses dados.' };
-    case 'ER_NO_REFERENCED_ROW_2':
-    case 'ER_NO_REFERENCED_ROW':
+    case '23503': // foreign_key_violation: ao apagar/alterar o pai (em uso) ou ao apontar para um pai inexistente
+      // A mensagem do servidor é localizada; cobre inglês e português. Qualquer outra coisa = referência inválida.
+      if (/still referenced|ainda [ée] referenciad/i.test(e.detail ?? '')) return { status: 409, code: 'IN_USE', detail: 'Registro em uso por outros dados.' };
       // Inclui tentativa de referenciar recurso de outra família (FK composta)
       return { status: 422, code: 'INVALID_REFERENCE', detail: 'Referência inválida para esta família.' };
-    case 'ER_ROW_IS_REFERENCED_2':
-      return { status: 409, code: 'IN_USE', detail: 'Registro em uso por outros dados.' };
-    case 'ER_CHECK_CONSTRAINT_VIOLATED':
+    case '23514': // check_violation
       return { status: 422, code: 'CONSTRAINT_VIOLATION', detail: 'Os dados violam uma regra de integridade.' };
     default:
       return { status: 500, code: 'INTERNAL_ERROR', detail: 'Ocorreu um erro inesperado. Tente novamente.' };

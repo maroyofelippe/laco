@@ -2,7 +2,7 @@
 
 > Finanças da família, em harmonia.
 
-App Android do Laço. Ele fala **somente com a API** (`/api/v1`): não guarda credencial de banco e nunca acessa o MySQL. Funciona sem internet para lançar e consultar o que já foi baixado, e sincroniza quando a conexão volta.
+App Android do Laço. Ele fala **somente com a API** (`/api/v1`): não guarda credencial de banco e nunca acessa o PostgreSQL. Funciona sem internet para lançar e consultar o que já foi baixado, e sincroniza quando a conexão volta.
 
 > **Importante:** este código foi escrito sem um SDK Flutter disponível no ambiente de geração. Ele **não foi compilado nem executado**. Siga o roteiro de validação abaixo e, se aparecer algum erro, envie a saída de `flutter analyze` ou do build para correção.
 

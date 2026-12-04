@@ -31,7 +31,7 @@ export class BillingCycleService {
     const d = this.datesFor(card, purchaseDate);
     await trx
       .insertInto('card_statements')
-      .ignore()
+      .onConflict((oc) => oc.doNothing())
       .values({ id: newId(), family_id: card.family_id, card_id: card.id, reference_month: d.referenceMonth, closing_date: d.closingDate, due_date: d.dueDate })
       .execute();
     const row = await trx
@@ -49,8 +49,8 @@ export class BillingCycleService {
     const sums = await trx
       .selectFrom('transactions')
       .select([
-        sql<string>`COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END), 0)`.as('exp'),
-        sql<string>`COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END), 0)`.as('refund'),
+        sql<string>`COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0.00 END), 0.00)`.as('exp'),
+        sql<string>`COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0.00 END), 0.00)`.as('refund'),
       ])
       .where('family_id', '=', familyId)
       .where('statement_id', '=', statementId)
@@ -59,7 +59,7 @@ export class BillingCycleService {
       .executeTakeFirstOrThrow();
     const paid = await trx
       .selectFrom('transactions')
-      .select(sql<string>`COALESCE(SUM(amount), 0)`.as('paid'))
+      .select(sql<string>`COALESCE(SUM(amount), 0.00)`.as('paid'))
       .where('family_id', '=', familyId)
       .where('statement_id', '=', statementId)
       .where('type', '=', 'CARD_PAYMENT')

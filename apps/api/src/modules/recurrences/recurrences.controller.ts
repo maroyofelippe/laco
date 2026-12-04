@@ -128,7 +128,7 @@ export class RecurrencesController {
   }
 }
 
-function toDto(r: { id: string; frequency: string; interval_n: number; day_of_month: number | null; start_date: string; end_date: string | null; template: unknown; next_run_date: string; is_active: number; created_by: string }) {
+function toDto(r: { id: string; frequency: string; interval_n: number; day_of_month: number | null; start_date: string; end_date: string | null; template: unknown; next_run_date: string; is_active: boolean | number; created_by: string }) {
   const t = r.template as RecurrenceTemplate;
   return {
     id: r.id, frequency: r.frequency, intervalN: r.interval_n, dayOfMonth: r.day_of_month, startDate: r.start_date, endDate: r.end_date, nextRunDate: r.next_run_date,

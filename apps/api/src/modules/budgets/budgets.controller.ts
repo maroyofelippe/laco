@@ -51,7 +51,7 @@ export class BudgetsController {
           await trx
             .insertInto('budgets')
             .values({ id: newId(), family_id: ctx.familyId, category_id: i.categoryId, reference_month: month, planned_amount: i.plannedAmount })
-            .onDuplicateKeyUpdate({ planned_amount: i.plannedAmount })
+            .onConflict((oc) => oc.columns(['family_id', 'category_id', 'reference_month']).doUpdateSet({ planned_amount: i.plannedAmount }))
             .execute();
         }
       }

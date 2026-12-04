@@ -33,10 +33,10 @@ export class CategorySuggester {
 
   static async load(db: Db, familyId: string) {
     const s = new CategorySuggester();
-    for (const r of await db.selectFrom('category_rules as r').innerJoin('categories as c', 'c.id', 'r.category_id').select(['r.pattern', 'r.category_id']).where('r.family_id', '=', familyId).where('c.is_active', '=', 1).execute()) {
+    for (const r of await db.selectFrom('category_rules as r').innerJoin('categories as c', 'c.id', 'r.category_id').select(['r.pattern', 'r.category_id']).where('r.family_id', '=', familyId).where('c.is_active', '=', true).execute()) {
       s.rules.set(r.pattern, r.category_id);
     }
-    for (const c of await db.selectFrom('categories').select(['id', 'name', 'kind']).where('family_id', '=', familyId).where('is_active', '=', 1).execute()) {
+    for (const c of await db.selectFrom('categories').select(['id', 'name', 'kind']).where('family_id', '=', familyId).where('is_active', '=', true).execute()) {
       s.byName.set(c.name, { id: c.id, kind: c.kind });
     }
     return s;

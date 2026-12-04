@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
-// O navegador só fala com este servidor (mesma origem); a API e o MySQL nunca são expostos a ele.
+// O navegador só fala com este servidor (mesma origem); a API e o PostgreSQL nunca são expostos a ele.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,

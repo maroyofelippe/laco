@@ -57,7 +57,7 @@ export class RecurrencesService implements OnApplicationBootstrap, OnModuleDestr
   }
 
   async runDue(familyId?: string, until = today()) {
-    let q = this.db.selectFrom('recurrence_rules').selectAll().where('is_active', '=', 1).where('next_run_date', '<=', until);
+    let q = this.db.selectFrom('recurrence_rules').selectAll().where('is_active', '=', true).where('next_run_date', '<=', until);
     if (familyId) q = q.where('family_id', '=', familyId);
     let created = 0;
     for (const rule of await q.execute()) created += await this.runRule(rule.id, until);

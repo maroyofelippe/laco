@@ -1,7 +1,7 @@
 /**
  * Tipos das tabelas para o Kysely.
- * Convenções do driver (ver database.ts): DATE/DATETIME chegam como string,
- * DECIMAL como string (sem perda de precisão), BOOLEAN como 0/1 e JSON já desserializado.
+ * Convenções do driver (ver database.ts): DATE/TIMESTAMPTZ chegam como string (ISO),
+ * NUMERIC como string (sem perda de precisão), BOOLEAN como boolean e JSONB já desserializado.
  */
 import type { ColumnType, Generated, Insertable, Selectable, Updateable } from 'kysely';
 
@@ -9,7 +9,7 @@ type Ts = ColumnType<string, string | undefined, string>;
 type NullableTs = ColumnType<string | null, string | null | undefined, string | null>;
 type Money = ColumnType<string, string | number, string | number>;
 type DefaultMoney = ColumnType<string, string | number | undefined, string | number>;
-type Bool = ColumnType<number, boolean | number | undefined, boolean | number>;
+type Bool = ColumnType<boolean, boolean | undefined, boolean>;
 type Json<T> = ColumnType<T, string, string>;
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';

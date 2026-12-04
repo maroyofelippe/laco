@@ -264,7 +264,7 @@ export class ImportsService {
       action: 'import.confirm', entityType: 'import_batch', entityId: batchId,
       onInserted: async (trx, rows) => {
         for (const r of rows) await trx.updateTable('import_items').set({ created_tx_id: r.id }).where('id', '=', r.import_item_id!).execute();
-        await trx.updateTable('import_batches').set({ status: 'CONFIRMED', confirmed_at: sql`NOW(3)` as never }).where('id', '=', batchId).execute();
+        await trx.updateTable('import_batches').set({ status: 'CONFIRMED', confirmed_at: sql`NOW()` as never }).where('id', '=', batchId).execute();
         // Aprende: texto original do banco (o que virá de novo no próximo extrato) e o texto final → categoria
         const original = new Map(accepted.map((i) => [i.id, i.normalized_description ?? '']));
         for (const r of rows) {
@@ -273,14 +273,14 @@ export class ImportsService {
             await trx
               .insertInto('category_rules')
               .values({ family_id: ctx.familyId, pattern, category_id: r.category_id })
-              .onDuplicateKeyUpdate({ category_id: r.category_id, hits: sql`hits + 1` })
+              .onConflict((oc) => oc.columns(['family_id', 'pattern']).doUpdateSet({ category_id: r.category_id, hits: sql`category_rules.hits + 1` }))
               .execute();
           }
         }
       },
     });
     if (!accepted.length) {
-      await this.db.updateTable('import_batches').set({ status: 'CONFIRMED', confirmed_at: sql`NOW(3)` as never }).where('id', '=', batchId).execute();
+      await this.db.updateTable('import_batches').set({ status: 'CONFIRMED', confirmed_at: sql`NOW()` as never }).where('id', '=', batchId).execute();
     }
     return {
       batchId, status: 'CONFIRMED', created: created.ids.length, skipped: items.length - accepted.length,
