@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { apiUrl, COOKIE, cookieOptions, idleMs, sealSession, unsealSession, type Session } from './lib/session';
 
 const PUBLIC = ['/login'];
+/** Abertas com ou sem sessão (o link de ativação pode ser aberto no navegador de quem já está logado). */
+const OPEN = ['/ativar'];
+const CHANGE_PASSWORD = '/trocar-senha';
 const REFRESH_BEFORE_MS = 60_000;
 
 /**
@@ -13,6 +16,7 @@ const REFRESH_BEFORE_MS = 60_000;
  */
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  if (OPEN.some((p) => pathname.startsWith(p))) return NextResponse.next();
   const isPublic = PUBLIC.some((p) => pathname.startsWith(p));
   const session = await unsealSession(req.cookies.get(COOKIE)?.value);
 
@@ -40,6 +44,9 @@ export async function middleware(req: NextRequest) {
   }
 
   if (isPublic) return NextResponse.redirect(new URL('/familias', req.url));
+  if (next.user.mustChangePassword && !pathname.startsWith(CHANGE_PASSWORD)) {
+    return NextResponse.redirect(new URL(CHANGE_PASSWORD, req.url));
+  }
 
   const sealed = await sealSession(next);
   req.cookies.set(COOKIE, sealed); // a renderização desta requisição já usa o token novo

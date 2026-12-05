@@ -38,6 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
           <form action={loginAction} className="space-y-4 rounded-lg border border-borda bg-superficie p-6">
             {sp.expired && <p className="rounded-md bg-dourado-claro px-3 py-2 text-sm text-dourado-texto">Sua sessão terminou por inatividade. É só entrar de novo.</p>}
+            {sp.ok && <p className="rounded-md bg-verde-claro px-3 py-2 text-sm text-verde">{sp.ok}</p>}
             {sp.err && <p className="rounded-md bg-despesa-claro px-3 py-2 text-sm text-despesa">{sp.err}</p>}
             <input type="hidden" name="next" value={sp.next ?? ''} />
             <div>
@@ -50,7 +51,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </div>
             <SubmitButton className="btn w-full" pendingText="Entrando...">Entrar</SubmitButton>
           </form>
-          <p className="mt-4 text-center text-xs text-apoio">Ambiente local: marco@laco.example · Demo@1234</p>
         </div>
       </section>
     </main>

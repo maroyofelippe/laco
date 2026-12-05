@@ -56,3 +56,11 @@ export async function publicApi<T>(path: string, body: unknown): Promise<T> {
   if (!res.ok) throw new ApiError(res.status, data.code ?? 'ERROR', data.detail ?? 'Erro ao chamar a API', data.errors);
   return data as T;
 }
+
+/** GET sem autenticação (ex.: conferir link de ativação). */
+export async function publicGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${apiUrl()}${path}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.code ?? 'ERROR', data.detail ?? 'Erro ao chamar a API', data.errors);
+  return data as T;
+}

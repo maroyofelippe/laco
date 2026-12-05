@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
-import { CurrentUser, type AuthUser } from '../../common/context';
+import { AllowPendingPassword, CurrentUser, type AuthUser } from '../../common/context';
 import { Errors } from '../../common/errors';
 import { newId } from '../../common/util';
 import { InjectDb, type Db } from '../../db/database';
@@ -23,10 +23,11 @@ export class UsersController {
   constructor(@InjectDb() private readonly db: Db) {}
 
   @Get()
+  @AllowPendingPassword()
   async me(@CurrentUser() u: AuthUser) {
     const user = await this.db
       .selectFrom('users')
-      .select(['id', 'name', 'email', 'created_at as createdAt'])
+      .select(['id', 'name', 'email', 'is_admin as isAdmin', 'must_change_password as mustChangePassword', 'created_at as createdAt'])
       .where('id', '=', u.id)
       .executeTakeFirst();
     if (!user) throw Errors.unauthorized();

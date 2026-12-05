@@ -10,6 +10,7 @@ import { ProblemDetailsFilter } from './common/problem-details.filter';
 import { config } from './config';
 import { DatabaseModule } from './db/database';
 import { AccountsModule } from './modules/accounts/accounts.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { BudgetsModule } from './modules/budgets/budgets.module';
@@ -44,6 +45,7 @@ import { SyncModule } from './modules/sync/sync.controller';
     HealthModule,
     AuthModule,
     UsersModule,
+    AdminModule,
     FamiliesModule,
     CategoriesModule,
     AccountsModule,

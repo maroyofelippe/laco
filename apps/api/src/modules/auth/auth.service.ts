@@ -7,11 +7,11 @@ import { Errors } from '../../common/errors';
 import { TokenService } from '../../common/token.service';
 import { newId, randomToken, sha256 } from '../../common/util';
 import { InjectDb, type Db } from '../../db/database';
-import type { LoginDto, RegisterDto } from './auth.dto';
+import type { ActivateDto, ChangePasswordDto, LoginDto, RegisterDto } from './auth.dto';
 
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
-const ARGON = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 };
+export const ARGON = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 };
 
 const sqlTs = (d: Date) => d.toISOString().slice(0, 23).replace('T', ' ');
 
@@ -39,6 +39,9 @@ export class AuthService {
     if (!user) {
       await argon2.hash(dto.password, ARGON);
       throw Errors.unauthorized('INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
+    }
+    if (user.status === 'PENDING') {
+      throw Errors.forbidden('Sua conta ainda não foi ativada. Use o link de ativação que você recebeu.', 'USER_PENDING');
     }
     if (user.status !== 'ACTIVE') throw Errors.forbidden('Usuário bloqueado.', 'USER_BLOCKED');
     if (user.locked_until && new Date(user.locked_until) > new Date()) {
@@ -91,12 +94,83 @@ export class AuthService {
       await this.revokeChain(row.chain_id);
       throw Errors.unauthorized('REFRESH_REUSED', 'Sessão encerrada por segurança. Entre novamente.');
     }
-    const email = (await this.db.selectFrom('users').select('email').where('id', '=', row.user_id).executeTakeFirstOrThrow()).email;
+    const u = await this.db.selectFrom('users').select(['email', 'must_change_password']).where('id', '=', row.user_id).executeTakeFirstOrThrow();
     return {
-      accessToken: await this.tokens.signAccess({ id: row.user_id, email }),
+      accessToken: await this.tokens.signAccess({ id: row.user_id, email: u.email, mustChangePassword: u.must_change_password }),
       accessTokenExpiresIn: config.jwt.accessTtl,
       refreshToken: next.token,
     };
+  }
+
+  /** Troca a senha (voluntária ou obrigatória). Encerra as outras sessões e devolve uma sessão nova. */
+  async changePassword(userId: string, dto: ChangePasswordDto, meta: RequestMeta) {
+    const user = await this.db.selectFrom('users').select(['id', 'password_hash']).where('id', '=', userId).executeTakeFirst();
+    if (!user) throw Errors.unauthorized();
+    if (!(await argon2.verify(user.password_hash, dto.currentPassword))) {
+      throw Errors.badRequest('INVALID_CURRENT_PASSWORD', 'A senha atual está incorreta.');
+    }
+    if (dto.currentPassword === dto.newPassword) throw Errors.badRequest('SAME_PASSWORD', 'A nova senha precisa ser diferente da atual.');
+    await this.db.transaction().execute(async (trx) => {
+      await trx
+        .updateTable('users')
+        .set({ password_hash: await argon2.hash(dto.newPassword, ARGON), must_change_password: false, failed_logins: 0, locked_until: null })
+        .where('id', '=', userId)
+        .execute();
+      // Quem tinha a senha antiga perde o acesso em todos os aparelhos
+      await trx.updateTable('refresh_tokens').set({ revoked_at: sqlTs(new Date()) }).where('user_id', '=', userId).where('revoked_at', 'is', null).execute();
+      await this.audit.log({ actorUserId: userId, action: 'user.password_change', entityType: 'user', entityId: userId, meta }, trx);
+    });
+    return this.issueSession(userId, dto.client ?? 'ANDROID', null);
+  }
+
+  /** Dados mostrados na tela de ativação (nome e e-mail), sem consumir o token. */
+  async activationInfo(token: string) {
+    const { user } = await this.findActivation(token);
+    return { name: user.name, email: user.email };
+  }
+
+  /** O usuário criado pelo admin define a própria senha e já entra. O token vale uma vez. */
+  async activate(dto: ActivateDto, meta: RequestMeta) {
+    const { row, user } = await this.findActivation(dto.token);
+    await this.db.transaction().execute(async (trx) => {
+      const used = await trx
+        .updateTable('user_tokens')
+        .set({ used_at: sqlTs(new Date()) })
+        .where('id', '=', row.id)
+        .where('used_at', 'is', null)
+        .executeTakeFirst();
+      if (Number(used.numUpdatedRows) === 0) throw Errors.notFound('Link de ativação');
+      await trx
+        .updateTable('users')
+        .set({
+          password_hash: await argon2.hash(dto.password, ARGON),
+          status: 'ACTIVE',
+          email_verified_at: sqlTs(new Date()),
+          must_change_password: false,
+          failed_logins: 0,
+          locked_until: null,
+        })
+        .where('id', '=', user.id)
+        .execute();
+      await this.audit.log({ actorUserId: user.id, action: 'user.activate', entityType: 'user', entityId: user.id, meta }, trx);
+    });
+    return this.issueSession(user.id, dto.client ?? 'ANDROID', null);
+  }
+
+  private async findActivation(token: string) {
+    const row = await this.db
+      .selectFrom('user_tokens')
+      .selectAll()
+      .where('token_hash', '=', sha256(token))
+      .where('purpose', '=', 'ACTIVATION')
+      .executeTakeFirst();
+    if (!row || row.used_at) throw Errors.notFound('Link de ativação');
+    if (new Date(row.expires_at) < new Date()) {
+      throw Errors.unprocessable('ACTIVATION_EXPIRED', 'Este link de ativação expirou. Peça um novo ao administrador.');
+    }
+    const user = await this.db.selectFrom('users').select(['id', 'name', 'email', 'status']).where('id', '=', row.user_id).executeTakeFirst();
+    if (!user || user.status !== 'PENDING') throw Errors.notFound('Link de ativação');
+    return { row, user };
   }
 
   async logout(refreshToken: string) {
@@ -132,7 +206,12 @@ export class AuthService {
   }
 
   private async issueSession(userId: string, client: 'ANDROID' | 'WEB', deviceId: string | null) {
-    const user = await this.db.selectFrom('users').select(['id', 'name', 'email']).where('id', '=', userId).executeTakeFirstOrThrow();
+    const u = await this.db
+      .selectFrom('users')
+      .select(['id', 'name', 'email', 'is_admin', 'must_change_password'])
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow();
+    const user = { id: u.id, name: u.name, email: u.email, isAdmin: u.is_admin, mustChangePassword: u.must_change_password };
     const refresh = await this.createRefresh(userId, client, deviceId);
     const families = await this.db
       .selectFrom('family_members as m')
@@ -144,7 +223,7 @@ export class AuthService {
       .orderBy('f.name')
       .execute();
     return {
-      accessToken: await this.tokens.signAccess({ id: user.id, email: user.email }),
+      accessToken: await this.tokens.signAccess({ id: user.id, email: user.email, mustChangePassword: user.mustChangePassword }),
       accessTokenExpiresIn: config.jwt.accessTtl,
       refreshToken: refresh.token,
       user,

@@ -12,6 +12,9 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  isAdmin?: boolean;
+  /** Senha provisória: o middleware só libera a tela de troca de senha. */
+  mustChangePassword?: boolean;
 }
 
 export interface Session {

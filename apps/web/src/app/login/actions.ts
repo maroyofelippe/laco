@@ -5,12 +5,23 @@ import { str } from '@/lib/actions';
 import { clearSession, getSession, saveSession } from '@/lib/server-session';
 import { apiUrl } from '@/lib/session';
 
-interface LoginResponse {
+export interface SessionResponse {
   accessToken: string;
   refreshToken: string;
   accessTokenExpiresIn: number;
-  user: { id: string; name: string; email: string };
+  user: { id: string; name: string; email: string; isAdmin: boolean; mustChangePassword: boolean };
   families: { id: string }[];
+}
+
+/** Grava a sessão devolvida pela API (login, ativação, troca de senha). */
+export async function storeSession(r: SessionResponse) {
+  await saveSession({ at: r.accessToken, rt: r.refreshToken, exp: Date.now() + r.accessTokenExpiresIn * 1000, last: Date.now(), user: r.user });
+}
+
+/** Destino depois de entrar: troca de senha obrigatória, a única família ou a lista de famílias. */
+export async function homeFor(r: SessionResponse) {
+  if (r.user.mustChangePassword) return '/trocar-senha';
+  return r.families.length === 1 ? `/f/${r.families[0].id}/dashboard` : '/familias';
 }
 
 export async function loginAction(formData: FormData) {
@@ -19,10 +30,10 @@ export async function loginAction(formData: FormData) {
   const next = str(formData, 'next');
   let target: string;
   try {
-    const r = await publicApi<LoginResponse>('/auth/login', { email, password, client: 'WEB' });
-    await saveSession({ at: r.accessToken, rt: r.refreshToken, exp: Date.now() + r.accessTokenExpiresIn * 1000, last: Date.now(), user: r.user });
+    const r = await publicApi<SessionResponse>('/auth/login', { email, password, client: 'WEB' });
+    await storeSession(r);
     // Só aceita caminhos internos (evita open redirect)
-    target = next && next.startsWith('/') && !next.startsWith('//') ? next : r.families.length === 1 ? `/f/${r.families[0].id}/dashboard` : '/familias';
+    target = !r.user.mustChangePassword && next && next.startsWith('/') && !next.startsWith('//') ? next : await homeFor(r);
   } catch (e) {
     const msg = e instanceof ApiError ? e.detail : 'Não foi possível conectar à API.';
     target = `/login?err=${encodeURIComponent(msg)}&email=${encodeURIComponent(email)}`;

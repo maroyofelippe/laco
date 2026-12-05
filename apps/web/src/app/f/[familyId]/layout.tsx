@@ -27,9 +27,11 @@ export default async function FamilyLayout({ children, params }: { children: Rea
         <div className="mt-auto border-t border-borda pt-4">
           <div className="px-2 text-sm font-semibold text-tinta">{session?.user.name}</div>
           <div className="truncate px-2 text-xs text-apoio">{session?.user.email}</div>
-          <form action={logoutAction} className="mt-2 px-2">
-            <button className="text-xs font-semibold text-apoio hover:text-despesa">Sair</button>
-          </form>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-2 text-xs font-semibold">
+            <Link href={`/trocar-senha?back=/f/${familyId}/dashboard`} className="text-apoio hover:text-verde">Alterar senha</Link>
+            {session?.user.isAdmin && <Link href="/admin/usuarios" className="text-apoio hover:text-verde">Usuários</Link>}
+            <form action={logoutAction}><button className="text-apoio hover:text-despesa">Sair</button></form>
+          </div>
         </div>
       </aside>
       <div className="min-w-0 flex-1">

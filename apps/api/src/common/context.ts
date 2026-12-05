@@ -5,6 +5,8 @@ import type { Role } from '../db/types';
 export interface AuthUser {
   id: string;
   email: string;
+  /** Senha provisória: até trocar, só as rotas @AllowPendingPassword() respondem. */
+  mustChangePassword?: boolean;
 }
 
 export interface FamilyContext {
@@ -18,6 +20,10 @@ export type AppRequest = Request & { id?: string; user?: AuthUser; family?: Fami
 export const IS_PUBLIC = 'isPublic';
 /** Rota sem autenticação. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
+
+export const ALLOW_PENDING_PASSWORD = 'allowPendingPassword';
+/** Rota liberada mesmo com troca de senha pendente (ex.: trocar a senha, ver o próprio perfil). */
+export const AllowPendingPassword = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
 
 export const MIN_ROLE = 'minRole';
 /** Papel mínimo na família da rota (OWNER > ADMIN > MEMBER > VIEWER). */

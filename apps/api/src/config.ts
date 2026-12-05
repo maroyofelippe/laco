@@ -36,6 +36,18 @@ export const config = {
   /** Arquivos (extratos PDF, fotos de notas). Local nesta fase; mesma interface servirá para S3/MinIO. */
   storageDir: process.env.STORAGE_DIR || require('node:path').join(process.cwd(), 'storage'),
   problemTypeBase: process.env.PROBLEM_TYPE_BASE || 'urn:laco:erro:',
+  /** Endereço público do painel web: base dos links de ativação de conta. Padrão: primeira origem do CORS. */
+  webUrl: (process.env.WEB_URL || (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',')[0]).trim().replace(/\/+$/, ''),
+  /**
+   * Administrador inicial, criado na subida da API se ainda não existir (com troca de senha obrigatória
+   * no primeiro acesso). Depois de criado, ADMIN_PASSWORD pode ser removida do ambiente.
+   */
+  admin: {
+    email: process.env.ADMIN_EMAIL?.trim().toLowerCase() || undefined,
+    name: process.env.ADMIN_NAME?.trim() || 'Administrador',
+    password: process.env.ADMIN_PASSWORD || undefined,
+  },
+  activationDays: Number(process.env.ACTIVATION_LINK_DAYS ?? 7),
   /**
    * PostgreSQL instalado localmente (sem Docker). Dois papéis com privilégio mínimo:
    * - app (DB_USER): só SELECT/INSERT/UPDATE/DELETE — usado pela API em execução;

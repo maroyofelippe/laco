@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { InjectDb, type Db } from '../db/database';
 import type { Role } from '../db/types';
-import { atLeast, IS_PUBLIC, MIN_ROLE, type AppRequest } from './context';
+import { ALLOW_PENDING_PASSWORD, atLeast, IS_PUBLIC, MIN_ROLE, type AppRequest } from './context';
 import { Errors } from './errors';
 import { TokenService } from './token.service';
 
@@ -19,6 +19,9 @@ export class JwtAuthGuard implements CanActivate {
     const [scheme, token] = header.split(' ');
     if (scheme !== 'Bearer' || !token) throw Errors.unauthorized();
     req.user = await this.tokens.verifyAccess(token);
+    if (req.user.mustChangePassword && !this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PASSWORD, [ctx.getHandler(), ctx.getClass()])) {
+      throw Errors.forbidden('Troque sua senha provisória para continuar.', 'PASSWORD_CHANGE_REQUIRED');
+    }
     return true;
   }
 }

@@ -35,7 +35,11 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
           <h1 className="text-2xl font-bold text-verde">Olá, {session?.user.name}</h1>
           <p className="text-sm text-apoio">Qual família você quer acompanhar hoje?</p>
         </div>
-        <form action={logoutAction}><button className="btn-secondary">Sair</button></form>
+        <div className="flex items-center gap-3 text-sm">
+          {session?.user.isAdmin && <Link href="/admin/usuarios" className="font-semibold text-apoio hover:text-verde">Usuários</Link>}
+          <Link href="/trocar-senha?back=/familias" className="font-semibold text-apoio hover:text-verde">Alterar senha</Link>
+          <form action={logoutAction}><button className="btn-secondary">Sair</button></form>
+        </div>
       </div>
       <Banner ok={sp.ok} err={sp.err} />
       <ul className="space-y-2">
@@ -47,7 +51,7 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
             </Link>
           </li>
         ))}
-        {!families.length && <li className="rounded-lg border border-dashed border-borda p-6 text-center text-sm text-apoio">Você ainda não faz parte de uma família por aqui. Crie a sua abaixo ou aceite um convite pelo app.</li>}
+        {!families.length && <li className="rounded-lg border border-dashed border-borda p-6 text-center text-sm text-apoio">Você ainda não faz parte de uma família por aqui. Crie a sua abaixo ou aceite um convite.</li>}
       </ul>
       <form action={createFamily} className="mt-6 flex gap-2">
         <input className="input" name="name" placeholder="Nome da família, ex.: Família Silva" required minLength={2} maxLength={120} />

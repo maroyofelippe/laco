@@ -18,13 +18,17 @@ export type CategoryKind = 'INCOME' | 'EXPENSE' | 'TRANSFER';
 export type LimitScope = 'FAMILY' | 'CATEGORY' | 'ACCOUNT' | 'CARD' | 'MEMBER';
 export type LimitPeriod = 'WEEKLY' | 'MONTHLY' | 'CARD_CYCLE' | 'CUSTOM';
 
+export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'PENDING';
+
 export interface UsersTable {
   id: string;
   email: string;
   name: string;
   password_hash: string;
   email_verified_at: NullableTs;
-  status: ColumnType<'ACTIVE' | 'BLOCKED', 'ACTIVE' | 'BLOCKED' | undefined>;
+  status: ColumnType<UserStatus, UserStatus | undefined>;
+  is_admin: Generated<boolean>;
+  must_change_password: Generated<boolean>;
   failed_logins: Generated<number>;
   locked_until: NullableTs;
   created_at: Ts;
@@ -38,6 +42,17 @@ export interface DevicesTable {
   fcm_token: string | null;
   app_version: Generated<string>;
   last_seen_at: Ts;
+}
+
+export interface UserTokensTable {
+  id: string;
+  user_id: string;
+  purpose: 'ACTIVATION';
+  token_hash: string;
+  expires_at: string;
+  used_at: NullableTs;
+  created_by: string | null;
+  created_at: Ts;
 }
 
 export interface RefreshTokensTable {
@@ -370,6 +385,7 @@ export interface Database {
   users: UsersTable;
   devices: DevicesTable;
   refresh_tokens: RefreshTokensTable;
+  user_tokens: UserTokensTable;
   families: FamiliesTable;
   family_members: FamilyMembersTable;
   family_invitations: FamilyInvitationsTable;
