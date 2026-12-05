@@ -1,11 +1,13 @@
 import { revalidatePath } from 'next/cache';
+import Link from 'next/link';
 import { FilterBar } from '@/components/FilterBar';
+import { PencilIcon, RepeatIcon } from '@/components/icons';
 import { SubmitButton } from '@/components/SubmitButton';
 import { Badge, Banner, Card, Empty, PageHeader } from '@/components/ui';
 import { moneyField, runAction, str } from '@/lib/actions';
 import { api } from '@/lib/api';
 import { getFamily, getLookups } from '@/lib/family';
-import { date, money, monthRange, todayISO, TYPE_LABEL } from '@/lib/format';
+import { date, isAdmin, money, monthRange, todayISO, TYPE_LABEL } from '@/lib/format';
 import type { TxPage } from '@/lib/types';
 
 async function createTx(fd: FormData) {
@@ -14,12 +16,18 @@ async function createTx(fd: FormData) {
   const means = str(fd, 'means') ?? '';
   const [kind, meansId] = means.split(':');
   const installments = Number(str(fd, 'installments') ?? '1');
+  const repeatMonths = fd.get('repeat') ? Number(str(fd, 'repeatMonths') ?? '0') : 0;
   const common = { categoryId: str(fd, 'categoryId'), memberUserId: str(fd, 'memberUserId'), ...(kind === 'card' ? { cardId: meansId } : { accountId: meansId }) };
-  await runAction(`/f/${familyId}/lancamentos`, 'Lançamento salvo', async () => {
+  if (installments > 1 && repeatMonths > 0) {
+    const { redirect } = await import('next/navigation');
+    redirect(`/f/${familyId}/lancamentos?err=${encodeURIComponent('Escolha parcelar ou repetir: os dois juntos não combinam. Parcelar divide o total; repetir lança o valor cheio em cada mês.')}`);
+  }
+  const okMsg = repeatMonths > 0 ? `Lançamento salvo e repetido nos próximos ${repeatMonths} ${repeatMonths === 1 ? 'mês' : 'meses'}` : 'Lançamento salvo';
+  await runAction(`/f/${familyId}/lancamentos`, okMsg, async () => {
     if (installments > 1) {
       await api(`/families/${familyId}/transactions/installments`, { method: 'POST', body: { ...common, description: str(fd, 'description'), totalAmount: moneyField(fd, 'amount'), installments, firstDate: str(fd, 'occurredOn') } });
     } else {
-      await api(`/families/${familyId}/transactions`, { method: 'POST', body: { ...common, type: str(fd, 'type'), amount: moneyField(fd, 'amount'), description: str(fd, 'description'), occurredOn: str(fd, 'occurredOn') } });
+      await api(`/families/${familyId}/transactions`, { method: 'POST', body: { ...common, type: str(fd, 'type'), amount: moneyField(fd, 'amount'), description: str(fd, 'description'), occurredOn: str(fd, 'occurredOn'), ...(repeatMonths > 0 ? { repeatMonths } : {}) } });
     }
     revalidatePath(`/f/${familyId}`, 'layout');
   });
@@ -45,6 +53,7 @@ export default async function TransactionsPage({ params, searchParams }: { param
     api<TxPage>(`/families/${familyId}/transactions`, { query: { ...f, limit: 25, cursor: sp.cursor } }),
   ]);
   const canWrite = family.myRole !== 'VIEWER';
+  const canEdit = isAdmin(family.myRole);
   const back = `/f/${familyId}/lancamentos?${new URLSearchParams(Object.entries({ ...f, cursor: sp.cursor }).filter(([, v]) => v) as [string, string][]).toString()}`;
   const nextHref = page.nextCursor ? `${back.replace(/&?cursor=[^&]*/, '')}&cursor=${page.nextCursor}` : null;
   const expenseCats = lookups.categories.filter((c) => c.kind === 'EXPENSE');
@@ -111,14 +120,21 @@ export default async function TransactionsPage({ params, searchParams }: { param
                         <td className="text-apoio">{t.member?.name ?? '—'}</td>
                         <td className={`whitespace-nowrap text-right font-medium tabular ${negative ? 'text-despesa' : 'text-receita'}`}>{negative ? '−' : '+'} {money(t.amount)}</td>
                         <td className="text-right">
-                          {canWrite && (
-                            <form action={deleteTx}>
-                              <input type="hidden" name="familyId" value={familyId} />
-                              <input type="hidden" name="id" value={t.id} />
-                              <input type="hidden" name="back" value={back} />
-                              <button className="btn-danger" title="Excluir">Excluir</button>
-                            </form>
-                          )}
+                          <div className="flex items-center justify-end gap-1">
+                            {canEdit && (
+                              <Link href={`/f/${familyId}/lancamentos/${t.id}?back=${encodeURIComponent(back)}`} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-enfase transition hover:bg-areia" aria-label={`Editar ${t.description}`}>
+                                <PencilIcon /> Editar
+                              </Link>
+                            )}
+                            {canWrite && (
+                              <form action={deleteTx}>
+                                <input type="hidden" name="familyId" value={familyId} />
+                                <input type="hidden" name="id" value={t.id} />
+                                <input type="hidden" name="back" value={back} />
+                                <button className="btn-danger" title="Excluir">Excluir</button>
+                              </form>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -162,12 +178,23 @@ export default async function TransactionsPage({ params, searchParams }: { param
                 <div><label className="label" htmlFor="nt-occurredOn">Data</label><input className="input" type="date" id="nt-occurredOn" name="occurredOn" defaultValue={todayISO()} required /></div>
                 <div><label className="label" htmlFor="nt-installments">Parcelas</label><input className="input" type="number" id="nt-installments" name="installments" min={1} max={72} defaultValue={1} /></div>
               </div>
+              <div className="group rounded-md border border-borda p-3 has-[:checked]:border-enfase/40 has-[:checked]:bg-areia/50">
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                  <input type="checkbox" name="repeat" className="h-4 w-4 accent-[var(--c-indigo)]" />
+                  <RepeatIcon /> Repetir nos meses seguintes
+                </label>
+                <div className="mt-2 hidden items-center gap-2 text-sm group-has-[:checked]:flex">
+                  <label htmlFor="nt-repeatMonths" className="text-apoio">Por mais</label>
+                  <input className="input !w-20 !py-1 text-center" type="number" id="nt-repeatMonths" name="repeatMonths" min={1} max={60} defaultValue={11} />
+                  <span className="text-apoio">meses</span>
+                </div>
+              </div>
               <div>
                 <label className="label" htmlFor="nt-memberUserId">Membro</label>
                 <select className="input" id="nt-memberUserId" name="memberUserId">{lookups.members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}</select>
               </div>
               <SubmitButton className="btn w-full">Salvar lançamento</SubmitButton>
-              <p className="text-xs text-apoio">Parcelado: o valor informado é o total e só vale para despesas.</p>
+              <p className="text-xs text-apoio">Parcelado: o valor informado é o total e só vale para despesas. Repetir: o valor cheio é lançado em cada mês, no mesmo dia (ex.: aluguel, assinatura).</p>
             </form>
           </Card>
         )}

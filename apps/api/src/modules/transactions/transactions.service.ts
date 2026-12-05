@@ -126,22 +126,34 @@ export class TransactionsService {
     const memberId = await this.resolveMember(ctx, dto.memberUserId);
     const id = dto.id ?? newId();
     const normalized = normalizeDescription(dto.description);
-    const row: NewTransaction = {
-      id, family_id: ctx.familyId, type: dto.type, amount: dto.amount, description: dto.description.trim(), normalized_description: normalized,
-      category_id: dto.categoryId, account_id: means.accountId, card_id: means.cardId, statement_id: null, member_user_id: memberId,
-      occurred_on: dto.occurredOn, status: dto.status ?? 'CLEARED', source: dto.source ?? 'MANUAL', notes: dto.notes ?? null, created_by: ctx.userId,
-      fingerprint: '',
-    };
-    row.fingerprint = fingerprint({ ...row, amount: dto.amount, account_id: means.accountId, card_id: means.cardId, normalized_description: normalized });
+    // repeatMonths: o mesmo lançamento (valor integral) nos meses seguintes, no mesmo dia; os futuros nascem pendentes
+    const repeat = dto.repeatMonths ?? 0;
+    const day = Number(dto.occurredOn.slice(8, 10));
+    const rows: NewTransaction[] = [];
+    for (let i = 0; i <= repeat; i++) {
+      const r: NewTransaction = {
+        id: i === 0 ? id : newId(), family_id: ctx.familyId, type: dto.type, amount: dto.amount, description: dto.description.trim(), normalized_description: normalized,
+        category_id: dto.categoryId, account_id: means.accountId, card_id: means.cardId, statement_id: null, member_user_id: memberId,
+        occurred_on: i === 0 ? dto.occurredOn : addMonths(dto.occurredOn, i, day), status: i === 0 ? (dto.status ?? 'CLEARED') : 'PENDING',
+        source: dto.source ?? 'MANUAL', notes: dto.notes ?? null, created_by: ctx.userId, fingerprint: '',
+      };
+      r.fingerprint = fingerprint({ ...r, amount: dto.amount, account_id: means.accountId, card_id: means.cardId, normalized_description: normalized });
+      rows.push(r);
+    }
+    const row = rows[0];
     const duplicate = await this.findDuplicate(ctx.familyId, row.fingerprint);
 
     await this.db.transaction().execute(async (trx) => {
-      if (means.card) row.statement_id = await this.billing.getOrCreate(trx, means.card, dto.occurredOn);
-      await trx.insertInto('transactions').values(row).execute();
-      await this.billing.recalc(trx, ctx.familyId, row.statement_id);
-      await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'transaction.create', entityType: 'transaction', entityId: id, diff: dto, meta }, trx);
+      const statements = new Set<string | null>();
+      for (const r of rows) {
+        if (means.card) r.statement_id = await this.billing.getOrCreate(trx, means.card, r.occurred_on as string);
+        statements.add(r.statement_id ?? null);
+      }
+      await trx.insertInto('transactions').values(rows).execute();
+      for (const s of statements) await this.billing.recalc(trx, ctx.familyId, s);
+      await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'transaction.create', entityType: 'transaction', entityId: id, diff: { ...dto, ...(repeat ? { repeatedIds: rows.slice(1).map((r) => r.id) } : {}) }, meta }, trx);
     });
-    const alerts = await this.limits.evaluateAfterChange(ctx.familyId, [toChange(row)]);
+    const alerts = await this.limits.evaluateAfterChange(ctx.familyId, rows.map(toChange));
     return { ...(await this.get(ctx, id)), possibleDuplicateOf: duplicate, alertsTriggered: await this.alertSummaries(alerts) };
   }
 

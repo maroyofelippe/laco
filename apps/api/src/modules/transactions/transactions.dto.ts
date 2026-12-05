@@ -15,6 +15,8 @@ export class CreateTransactionDto {
   @ApiPropertyOptional({ enum: ['PENDING', 'CLEARED'] }) @IsOptional() @IsIn(['PENDING', 'CLEARED']) status?: 'PENDING' | 'CLEARED';
   @ApiPropertyOptional({ enum: ['MANUAL', 'RECEIPT_OCR'] }) @IsOptional() @IsIn(['MANUAL', 'RECEIPT_OCR']) source?: 'MANUAL' | 'RECEIPT_OCR';
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) notes?: string;
+  @ApiPropertyOptional({ description: 'Repete o mesmo lançamento nos N meses seguintes (mesmo dia, valor integral em cada mês)', minimum: 0, maximum: 60 })
+  @IsOptional() @IsInt() @Min(0) @Max(60) repeatMonths?: number;
 }
 
 export class CreateInstallmentsDto {

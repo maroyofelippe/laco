@@ -53,7 +53,8 @@ export class AccountsController {
     let q = this.db.selectFrom('accounts').selectAll().where('family_id', '=', ctx.familyId).where('deleted_at', 'is', null);
     if (visible) q = q.where('id', 'in', visible);
     const rows = await q.orderBy('name').execute();
-    const bal = await this.svc.balances(ctx.familyId, rows.map((r) => r.id));
+    // Saldo de hoje: lançamentos agendados (parcelas, repetições) só entram quando chegar a data
+    const bal = await this.svc.balances(ctx.familyId, rows.map((r) => r.id), today());
     return rows.map((r) => toDto(r, bal.get(r.id)));
   }
 
@@ -75,7 +76,7 @@ export class AccountsController {
   @Get(':id')
   async get(@Family() ctx: FamilyContext, @Param('id', ParseUUIDPipe) id: string) {
     const acc = await this.vis.assertAccount(ctx, id);
-    const bal = await this.svc.balances(ctx.familyId, [id]);
+    const bal = await this.svc.balances(ctx.familyId, [id], today());
     return toDto(acc, bal.get(id));
   }
 
