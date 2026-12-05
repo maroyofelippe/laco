@@ -40,7 +40,7 @@ export default async function ChangePasswordPage({ searchParams }: { searchParam
   return (
     <main className="mx-auto max-w-sm p-6 pt-16">
       <div className="mb-8"><LacoLogo size={36} /></div>
-      <h1 className="text-2xl font-bold text-verde">{forced ? 'Crie sua senha' : 'Alterar senha'}</h1>
+      <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-enfase">{forced ? 'Crie sua senha' : 'Alterar senha'}</h1>
       <p className="mt-1 text-sm text-apoio">
         {forced ? 'Você entrou com uma senha provisória. Defina uma senha só sua para continuar.' : 'Depois da troca, os outros aparelhos conectados precisarão entrar de novo.'}
       </p>
@@ -64,7 +64,7 @@ export default async function ChangePasswordPage({ searchParams }: { searchParam
         <SubmitButton className="btn w-full" pendingText="Salvando...">Salvar nova senha</SubmitButton>
       </form>
       <div className="mt-4 flex justify-between text-sm">
-        {forced ? <span /> : <Link href={sp.back ?? '/familias'} className="text-apoio hover:text-verde">Voltar</Link>}
+        {forced ? <span /> : <Link href={sp.back ?? '/familias'} className="text-apoio hover:text-ciano">Voltar</Link>}
         <form action={logoutAction}><button className="text-apoio hover:text-despesa">Sair</button></form>
       </div>
     </main>

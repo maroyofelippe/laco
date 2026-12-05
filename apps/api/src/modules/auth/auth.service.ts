@@ -60,7 +60,7 @@ export class AuthService {
       await this.audit.log({ actorUserId: user.id, action: 'auth.login_failed', entityType: 'user', entityId: user.id, meta });
       throw Errors.unauthorized('INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
     }
-    await this.db.updateTable('users').set({ failed_logins: 0, locked_until: null }).where('id', '=', user.id).execute();
+    await this.db.updateTable('users').set({ failed_logins: 0, locked_until: null, last_login_at: sqlTs(new Date()) }).where('id', '=', user.id).execute();
     await this.audit.log({ actorUserId: user.id, action: 'auth.login', entityType: 'user', entityId: user.id, meta });
     return this.issueSession(user.id, dto.client ?? 'ANDROID', dto.deviceId ?? null);
   }
@@ -149,6 +149,7 @@ export class AuthService {
           must_change_password: false,
           failed_logins: 0,
           locked_until: null,
+          last_login_at: sqlTs(new Date()),
         })
         .where('id', '=', user.id)
         .execute();

@@ -4,12 +4,13 @@ import { InjectDb, type Db } from '../db/database';
 import type { Role } from '../db/types';
 import { ALLOW_PENDING_PASSWORD, atLeast, IS_PUBLIC, MIN_ROLE, type AppRequest } from './context';
 import { Errors } from './errors';
+import { PresenceService } from './presence.service';
 import { TokenService } from './token.service';
 
 /** Global: exige Bearer válido, exceto em rotas @Public(). */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly tokens: TokenService) {}
+  constructor(private readonly reflector: Reflector, private readonly tokens: TokenService, private readonly presence: PresenceService) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [ctx.getHandler(), ctx.getClass()]);
@@ -19,6 +20,7 @@ export class JwtAuthGuard implements CanActivate {
     const [scheme, token] = header.split(' ');
     if (scheme !== 'Bearer' || !token) throw Errors.unauthorized();
     req.user = await this.tokens.verifyAccess(token);
+    this.presence.touch(req.user.id);
     if (req.user.mustChangePassword && !this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PASSWORD, [ctx.getHandler(), ctx.getClass()])) {
       throw Errors.forbidden('Troque sua senha provisória para continuar.', 'PASSWORD_CHANGE_REQUIRED');
     }

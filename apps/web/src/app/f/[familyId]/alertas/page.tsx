@@ -46,7 +46,7 @@ export default async function AlertsPage({ params, searchParams }: { params: Pro
             {page.data.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="flex items-start gap-3">
-                  <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${a.level === 'EXCEEDED' ? 'bg-despesa' : 'bg-dourado'}`} />
+                  <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${a.level === 'EXCEEDED' ? 'bg-despesa' : 'bg-alerta'}`} />
                   <div>
                     <div className={`text-sm ${a.readAt ? 'text-apoio' : 'font-semibold text-tinta'}`}>
                       {a.level === 'EXCEEDED' ? 'Passou do combinado' : `Chegou a ${a.thresholdPct}% do combinado`} · {a.limit.name}

@@ -29,6 +29,9 @@ export interface UsersTable {
   status: ColumnType<UserStatus, UserStatus | undefined>;
   is_admin: Generated<boolean>;
   must_change_password: Generated<boolean>;
+  last_login_at: NullableTs;
+  last_seen_at: NullableTs;
+  deleted_at: NullableTs;
   failed_logins: Generated<number>;
   locked_until: NullableTs;
   created_at: Ts;

@@ -56,7 +56,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
-        <Card title="Limites combinados" actions={<Link href={`/f/${familyId}/limites`} className="text-xs font-medium text-verde">Ver limites</Link>}>
+        <Card title="Limites combinados" actions={<Link href={`/f/${familyId}/limites`} className="text-xs font-semibold text-enfase underline-offset-2 hover:underline">Ver limites</Link>}>
           {limits.items.length ? (
             <ul className="space-y-4">
               {limits.items.map((l) => (
@@ -78,7 +78,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title={`Planejado e realizado · ${monthLabel(budgets.month)}`} actions={<Link href={`/f/${familyId}/orcamentos`} className="text-xs font-medium text-verde">Editar orçamento</Link>}>
+        <Card title={`Planejado e realizado · ${monthLabel(budgets.month)}`} actions={<Link href={`/f/${familyId}/orcamentos`} className="text-xs font-semibold text-enfase underline-offset-2 hover:underline">Editar orçamento</Link>}>
           <table className="table">
             <thead><tr><th>Categoria</th><th className="text-right">Planejado</th><th className="text-right">Realizado</th><th className="w-28">Uso</th></tr></thead>
             <tbody>

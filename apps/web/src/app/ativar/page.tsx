@@ -48,14 +48,14 @@ export default async function ActivatePage({ searchParams }: { searchParams: Pro
       <div className="mb-8"><LacoLogo size={36} /></div>
       {info ? (
         <>
-          <h1 className="text-2xl font-bold text-verde">Boas-vindas, {info.name}</h1>
+          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-enfase">Boas-vindas, {info.name}</h1>
           <p className="mt-1 text-sm text-apoio">Crie uma senha para ativar sua conta.</p>
           <form action={activate} className="mt-6 space-y-4 rounded-lg border border-borda bg-superficie p-6">
             <Banner err={sp.err} />
             <input type="hidden" name="token" value={token} />
             <div>
               <label className="label" htmlFor="email">E-mail</label>
-              <input className="input bg-areia" id="email" name="email" type="email" value={info.email} readOnly autoComplete="username" />
+              <input className="input !bg-areia" id="email" name="email" type="email" value={info.email} readOnly autoComplete="username" />
             </div>
             <div>
               <label className="label" htmlFor="password">Senha</label>
@@ -71,9 +71,9 @@ export default async function ActivatePage({ searchParams }: { searchParams: Pro
         </>
       ) : (
         <>
-          <h1 className="text-2xl font-bold text-verde">Ativar conta</h1>
-          <p className="mt-4 rounded-md border border-despesa/30 bg-despesa-claro px-4 py-3 text-sm text-despesa">{problem}</p>
-          <Link href="/login" className="mt-4 inline-block text-sm text-apoio hover:text-verde">Ir para o login</Link>
+          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-enfase">Ativar conta</h1>
+          <p className="mt-4 rounded-md border border-despesa/40 bg-despesa/10 px-4 py-3 text-sm text-despesa">{problem}</p>
+          <Link href="/login" className="mt-4 inline-block text-sm text-apoio hover:text-ciano">Ir para o login</Link>
         </>
       )}
     </main>

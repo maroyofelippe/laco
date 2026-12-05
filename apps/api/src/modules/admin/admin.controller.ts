@@ -88,8 +88,8 @@ export class AdminController {
 
   @Delete('users/:id')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Exclui um usuário que ainda não ativou a conta' })
+  @ApiOperation({ summary: 'Remove o usuário (pendente: exclui; com uso: tira o acesso e preserva o histórico)' })
   async remove(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Meta() meta: RequestMeta) {
-    await this.admin.removePending(u.id, id, meta);
+    await this.admin.removeUser(u.id, id, meta);
   }
 }

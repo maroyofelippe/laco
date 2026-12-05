@@ -26,11 +26,11 @@ export function Nav({ familyId, isAdmin, unread }: { familyId: string; isAdmin: 
             key={i.href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            className={`flex items-center justify-between rounded-md px-3 py-2 text-sm font-semibold transition ${active ? 'bg-verde-claro text-verde' : 'text-apoio hover:bg-areia hover:text-tinta'}`}
+            className={`flex items-center justify-between rounded-md px-3 py-2 text-sm font-semibold transition ${active ? 'bg-ciano/10 text-ciano shadow-[inset_3px_0_0_var(--c-ciano)]' : 'text-apoio hover:bg-areia hover:text-tinta'}`}
           >
             {i.label}
             {i.href === 'alertas' && unread > 0 && (
-              <span className="rounded-full bg-dourado px-1.5 py-0.5 text-[11px] font-bold leading-none text-verde" aria-label={`${unread} não lidos`}>{unread}</span>
+              <span className="rounded-full bg-ciano px-1.5 py-0.5 text-[11px] font-bold leading-none text-noite" aria-label={`${unread} não lidos`}>{unread}</span>
             )}
           </Link>
         );

@@ -87,4 +87,40 @@ describe('Administração de usuários e senhas', () => {
     await api(app, a).post(`/admin/users/${user.userId}/unblock`).expect(204);
     await api(app).post('/auth/login').send({ email: user.email, password: 'Senha@1234' }).expect(200);
   });
+
+  it('mostra último login e quem está online; remove usuário preservando o histórico e liberando o e-mail', async () => {
+    const admin = await provisionalAdmin();
+    const a = { ...admin, token: (await api(app, admin).post('/me/password').send({ currentPassword: 'Senha@1234', newPassword: 'Nova@12345' }).expect(200)).body.accessToken };
+    const owner = await register(app, 'Titular');
+    const fam = (await api(app, owner).post('/families').send({ name: 'Família Remoção' }).expect(201)).body;
+    const login = await api(app).post('/auth/login').send({ email: owner.email, password: 'Senha@1234' }).expect(200);
+    await api(app, { ...owner, token: login.body.accessToken }).get('/me').expect(200);
+    await new Promise((r) => setTimeout(r, 300)); // presença é gravada sem bloquear a requisição
+
+    type Row = { id: string; email: string; online: boolean; lastLoginAt: string | null; lastSeenAt: string | null };
+    const row = ((await api(app, a).get('/admin/users').expect(200)).body as Row[]).find((u) => u.id === owner.userId)!;
+    expect(row.lastLoginAt).not.toBeNull();
+    expect(row.online).toBe(true);
+
+    await api(app, a).delete(`/admin/users/${a.userId}`).expect(422);
+    await api(app, a).delete(`/admin/users/${owner.userId}`).expect(204);
+    const after = (await api(app, a).get('/admin/users').expect(200)).body as Row[];
+    expect(after.find((u) => u.id === owner.userId)).toBeUndefined();
+    await api(app).post('/auth/login').send({ email: owner.email, password: 'Senha@1234' }).expect(401);
+    await api(app).post('/auth/refresh').send({ refreshToken: login.body.refreshToken }).expect(401);
+    // família e histórico continuam no banco; o e-mail pode ser usado de novo
+    expect(await db.selectFrom('families').select('id').where('id', '=', fam.id).executeTakeFirst()).toBeDefined();
+    await api(app, a).post('/admin/users').send({ name: 'De volta', email: owner.email }).expect(201);
+  });
+
+  it('não remove a única pessoa titular de uma família com outros membros', async () => {
+    const admin = await provisionalAdmin();
+    const a = { ...admin, token: (await api(app, admin).post('/me/password').send({ currentPassword: 'Senha@1234', newPassword: 'Nova@12345' }).expect(200)).body.accessToken };
+    const owner = await register(app, 'Titular');
+    const fam = (await api(app, owner).post('/families').send({ name: 'Família Cheia' }).expect(201)).body;
+    const other = await register(app, 'Outro');
+    const inv = (await api(app, owner).post(`/families/${fam.id}/invitations`).send({ email: other.email, role: 'MEMBER' }).expect(201)).body;
+    await api(app, other).post('/invitations/accept').send({ token: inv.devInviteToken }).expect(200);
+    expect((await api(app, a).delete(`/admin/users/${owner.userId}`).expect(422)).body.code).toBe('LAST_OWNER');
+  });
 });

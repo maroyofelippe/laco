@@ -139,7 +139,7 @@ export default async function TransactionsPage({ params, searchParams }: { param
               <input type="hidden" name="familyId" value={familyId} />
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex items-center gap-2 rounded-md border border-borda px-3 py-2 text-sm has-[:checked]:border-despesa has-[:checked]:bg-despesa-claro"><input type="radio" name="type" value="EXPENSE" defaultChecked /> Despesa</label>
-                <label className="flex items-center gap-2 rounded-md border border-borda px-3 py-2 text-sm has-[:checked]:border-receita has-[:checked]:bg-verde-claro"><input type="radio" name="type" value="INCOME" /> Receita</label>
+                <label className="flex items-center gap-2 rounded-md border border-borda px-3 py-2 text-sm has-[:checked]:border-receita has-[:checked]:bg-receita-claro"><input type="radio" name="type" value="INCOME" /> Receita</label>
               </div>
               <div><label className="label" htmlFor="nt-amount">Valor (R$)</label><input className="input" id="nt-amount" name="amount" inputMode="decimal" placeholder="0,00" required /></div>
               <div><label className="label" htmlFor="nt-description">Descrição</label><input className="input" id="nt-description" name="description" required maxLength={200} /></div>

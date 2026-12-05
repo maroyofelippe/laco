@@ -3,6 +3,7 @@ import * as argon2 from 'argon2';
 import { config } from '../../config';
 import { AuditService } from '../../common/audit.service';
 import type { RequestMeta } from '../../common/context';
+import { ONLINE_WINDOW_MS } from '../../common/presence.service';
 import { Errors } from '../../common/errors';
 import { newId, randomToken, sha256 } from '../../common/util';
 import { InjectDb, type Db } from '../../db/database';
@@ -57,7 +58,11 @@ export class AdminService implements OnApplicationBootstrap {
   async listUsers() {
     const users = await this.db
       .selectFrom('users as u')
-      .select(['u.id', 'u.name', 'u.email', 'u.status', 'u.is_admin as isAdmin', 'u.must_change_password as mustChangePassword', 'u.created_at as createdAt'])
+      .select([
+        'u.id', 'u.name', 'u.email', 'u.status', 'u.is_admin as isAdmin', 'u.must_change_password as mustChangePassword',
+        'u.created_at as createdAt', 'u.last_login_at as lastLoginAt', 'u.last_seen_at as lastSeenAt',
+      ])
+      .where('u.deleted_at', 'is', null)
       .orderBy('u.created_at', 'desc')
       .limit(500)
       .execute();
@@ -68,7 +73,12 @@ export class AdminService implements OnApplicationBootstrap {
       .where('used_at', 'is', null)
       .execute();
     const expires = new Map(tokens.map((t) => [t.user_id, t.expires_at]));
-    return users.map((u) => ({ ...u, activationExpiresAt: u.status === 'PENDING' ? (expires.get(u.id) ?? null) : null }));
+    const onlineSince = Date.now() - ONLINE_WINDOW_MS;
+    return users.map((u) => ({
+      ...u,
+      online: u.status === 'ACTIVE' && !!u.lastSeenAt && new Date(u.lastSeenAt).getTime() >= onlineSince,
+      activationExpiresAt: u.status === 'PENDING' ? (expires.get(u.id) ?? null) : null,
+    }));
   }
 
   listFamilies() {
@@ -133,8 +143,8 @@ export class AdminService implements OnApplicationBootstrap {
 
   async setBlocked(actorId: string, userId: string, blocked: boolean, meta: RequestMeta) {
     if (actorId === userId) throw Errors.unprocessable('CANNOT_BLOCK_SELF', 'Você não pode bloquear a própria conta.');
-    const user = await this.db.selectFrom('users').select(['status']).where('id', '=', userId).executeTakeFirst();
-    if (!user) throw Errors.notFound('Usuário');
+    const user = await this.db.selectFrom('users').select(['status', 'deleted_at']).where('id', '=', userId).executeTakeFirst();
+    if (!user || user.deleted_at) throw Errors.notFound('Usuário');
     if (blocked && user.status !== 'ACTIVE') throw Errors.unprocessable('INVALID_STATUS', 'Só contas ativas podem ser bloqueadas.');
     if (!blocked && user.status !== 'BLOCKED') throw Errors.unprocessable('INVALID_STATUS', 'Esta conta não está bloqueada.');
     await this.db.transaction().execute(async (trx) => {
@@ -146,14 +156,62 @@ export class AdminService implements OnApplicationBootstrap {
     });
   }
 
-  async removePending(actorId: string, userId: string, meta: RequestMeta) {
-    const user = await this.db.selectFrom('users').select(['status', 'email']).where('id', '=', userId).executeTakeFirst();
-    if (!user) throw Errors.notFound('Usuário');
-    if (user.status !== 'PENDING') throw Errors.unprocessable('USER_ALREADY_ACTIVE', 'Só é possível excluir contas que ainda não foram ativadas. Para tirar o acesso, bloqueie.');
+  /**
+   * Conta pendente: apagada de vez. Conta com uso: remoção lógica — sai das famílias, perde o acesso,
+   * libera o e-mail para um novo cadastro e mantém o nome no histórico (lançamentos, auditoria).
+   */
+  async removeUser(actorId: string, userId: string, meta: RequestMeta) {
+    if (actorId === userId) throw Errors.unprocessable('CANNOT_REMOVE_SELF', 'Você não pode remover a própria conta.');
+    const user = await this.db.selectFrom('users').select(['status', 'email', 'name', 'deleted_at']).where('id', '=', userId).executeTakeFirst();
+    if (!user || user.deleted_at) throw Errors.notFound('Usuário');
+
+    if (user.status === 'PENDING') {
+      await this.db.transaction().execute(async (trx) => {
+        await trx.deleteFrom('family_members').where('user_id', '=', userId).execute();
+        await trx.deleteFrom('users').where('id', '=', userId).execute();
+        await this.audit.log({ actorUserId: actorId, action: 'admin.user_delete', entityType: 'user', entityId: userId, diff: { email: user.email }, meta }, trx);
+      });
+      return;
+    }
+
+    // Família com outras pessoas não pode ficar sem titular
+    const orphan = await this.db
+      .selectFrom('family_members as m')
+      .innerJoin('families as f', 'f.id', 'm.family_id')
+      .select('f.name')
+      .where('m.user_id', '=', userId)
+      .where('m.role', '=', 'OWNER')
+      .where('m.status', '=', 'ACTIVE')
+      .where('f.deleted_at', 'is', null)
+      .where(({ not, exists, selectFrom }) =>
+        not(exists(selectFrom('family_members as o').select('o.user_id').whereRef('o.family_id', '=', 'm.family_id').where('o.role', '=', 'OWNER').where('o.status', '=', 'ACTIVE').where('o.user_id', '<>', userId))),
+      )
+      .where(({ exists, selectFrom }) =>
+        exists(selectFrom('family_members as x').select('x.user_id').whereRef('x.family_id', '=', 'm.family_id').where('x.status', '=', 'ACTIVE').where('x.user_id', '<>', userId)),
+      )
+      .executeTakeFirst();
+    if (orphan) {
+      throw Errors.unprocessable('LAST_OWNER', `${user.name} é a única pessoa titular da família "${orphan.name}". Torne outra pessoa titular antes de remover.`);
+    }
+
+    const now = sqlTs(new Date());
     await this.db.transaction().execute(async (trx) => {
-      await trx.deleteFrom('family_members').where('user_id', '=', userId).execute();
-      await trx.deleteFrom('users').where('id', '=', userId).execute();
-      await this.audit.log({ actorUserId: actorId, action: 'admin.user_delete', entityType: 'user', entityId: userId, diff: { email: user.email }, meta }, trx);
+      await trx.updateTable('family_members').set({ status: 'REMOVED' }).where('user_id', '=', userId).execute();
+      await trx.updateTable('refresh_tokens').set({ revoked_at: now }).where('user_id', '=', userId).where('revoked_at', 'is', null).execute();
+      await trx.deleteFrom('devices').where('user_id', '=', userId).execute();
+      await trx.deleteFrom('user_tokens').where('user_id', '=', userId).execute();
+      await trx
+        .updateTable('users')
+        .set({
+          status: 'BLOCKED',
+          is_admin: false,
+          email: `removido+${userId}@laco.invalid`,
+          password_hash: await argon2.hash(randomToken(32), ARGON),
+          deleted_at: now,
+        })
+        .where('id', '=', userId)
+        .execute();
+      await this.audit.log({ actorUserId: actorId, action: 'admin.user_remove', entityType: 'user', entityId: userId, diff: { email: user.email }, meta }, trx);
     });
   }
 

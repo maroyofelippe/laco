@@ -48,7 +48,7 @@ export default async function CategoriesPage({ params, searchParams }: { params:
         {admin && !c.isSystem ? (
           <form action={renameCategory} className="flex items-center gap-1">
             <input type="hidden" name="familyId" value={familyId} /><input type="hidden" name="id" value={c.id} />
-            <input name="name" defaultValue={c.name} className="w-44 rounded border border-transparent px-1 py-0.5 hover:border-borda focus:border-verde focus:outline-none" aria-label="Nome da categoria" />
+            <input name="name" defaultValue={c.name} className="w-44 rounded border border-transparent px-1 py-0.5 hover:border-borda focus:border-enfase focus:outline-none" aria-label="Nome da categoria" />
           </form>
         ) : <span className={child ? '' : 'font-medium'}>{c.name}</span>}
         {c.isSystem && <Badge>sistema</Badge>}

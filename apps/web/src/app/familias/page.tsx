@@ -32,12 +32,12 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
       <div className="mb-8"><LacoLogo size={36} /></div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-verde">Olá, {session?.user.name}</h1>
+          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-enfase">Olá, {session?.user.name}</h1>
           <p className="text-sm text-apoio">Qual família você quer acompanhar hoje?</p>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          {session?.user.isAdmin && <Link href="/admin/usuarios" className="font-semibold text-apoio hover:text-verde">Usuários</Link>}
-          <Link href="/trocar-senha?back=/familias" className="font-semibold text-apoio hover:text-verde">Alterar senha</Link>
+          {session?.user.isAdmin && <Link href="/admin/usuarios" className="font-semibold text-apoio hover:text-ciano">Usuários</Link>}
+          <Link href="/trocar-senha?back=/familias" className="font-semibold text-apoio hover:text-ciano">Alterar senha</Link>
           <form action={logoutAction}><button className="btn-secondary">Sair</button></form>
         </div>
       </div>
@@ -45,7 +45,7 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
       <ul className="space-y-2">
         {families.map((f) => (
           <li key={f.id}>
-            <Link href={`/f/${f.id}/dashboard`} className="flex items-center justify-between rounded-lg border border-borda bg-superficie p-4 transition hover:border-verde">
+            <Link href={`/f/${f.id}/dashboard`} className="flex items-center justify-between rounded-lg border border-borda bg-superficie p-4 transition hover:border-ciano">
               <span className="font-semibold text-tinta">{f.name}</span>
               <span className="text-xs text-apoio">{ROLE_LABEL[f.role]}</span>
             </Link>

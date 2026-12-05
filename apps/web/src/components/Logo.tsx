@@ -6,8 +6,8 @@ export function LacoSymbol({ size = 32, inverse = false, className = '' }: { siz
   const stroke = size < 24 ? 6.5 : 5;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <path d={HOUSE} fill="none" stroke={inverse ? 'var(--laco-fundo)' : 'var(--laco-verde)'} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={KNOT} fill="none" stroke="var(--laco-dourado)" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={HOUSE} fill="none" stroke={inverse ? 'var(--c-pessego)' : 'var(--enfase)'} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={KNOT} fill="none" stroke="var(--c-ciano)" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -16,7 +16,7 @@ export function LacoLogo({ size = 32, inverse = false }: { size?: number; invers
   return (
     <span className="inline-flex items-center gap-2" aria-label="Laço">
       <LacoSymbol size={size} inverse={inverse} />
-      <span className={`font-bold tracking-tight ${inverse ? 'text-fundo' : 'text-verde'}`} style={{ fontSize: size * 0.72 }}>
+      <span className={`font-bold tracking-tight ${inverse ? 'text-[var(--c-pessego)]' : 'text-enfase'}`} style={{ fontSize: size * 0.72 }}>
         Laço
       </span>
     </span>

@@ -3,13 +3,14 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ConfirmButton, TrashIcon } from '@/components/ConfirmButton';
 import { CopyButton } from '@/components/CopyButton';
 import { LacoLogo } from '@/components/Logo';
 import { SubmitButton } from '@/components/SubmitButton';
 import { Badge, Banner, Card, PageHeader } from '@/components/ui';
 import { runAction, str } from '@/lib/actions';
 import { api } from '@/lib/api';
-import { dateTime, ROLE_LABEL } from '@/lib/format';
+import { dateTime, relativeTime, ROLE_LABEL } from '@/lib/format';
 import { getSession } from '@/lib/server-session';
 import { logoutAction } from '../../login/actions';
 
@@ -27,6 +28,9 @@ interface AdminUser {
   isAdmin: boolean;
   mustChangePassword: boolean;
   createdAt: string;
+  lastLoginAt: string | null;
+  lastSeenAt: string | null;
+  online: boolean;
   activationExpiresAt: string | null;
 }
 interface LinkResult { name: string; email: string; activationUrl: string; activationExpiresAt: string }
@@ -79,7 +83,7 @@ async function setBlocked(fd: FormData) {
 
 async function removeUser(fd: FormData) {
   'use server';
-  await runAction(BACK, 'Usuário excluído', async () => {
+  await runAction(BACK, 'Usuário removido', async () => {
     await api(`/admin/users/${str(fd, 'id')}`, { method: 'DELETE' });
     revalidatePath(BACK);
   });
@@ -106,14 +110,15 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
   if (!session?.user.isAdmin) notFound();
   const [users, families] = await Promise.all([api<AdminUser[]>('/admin/users'), api<{ id: string; name: string }[]>('/admin/families')]);
   const link = readLink((await cookies()).get(LINK_COOKIE)?.value);
+  const online = users.filter((u) => u.online).length;
 
   return (
     <div className="mx-auto max-w-6xl p-4 md:p-8">
       <div className="mb-6 flex items-center justify-between">
         <LacoLogo size={30} />
         <div className="flex items-center gap-4 text-sm">
-          <Link href="/familias" className="font-semibold text-apoio hover:text-verde">Famílias</Link>
-          <Link href={`/trocar-senha?back=${BACK}`} className="font-semibold text-apoio hover:text-verde">Alterar senha</Link>
+          <Link href="/familias" className="font-semibold text-apoio hover:text-ciano">Famílias</Link>
+          <Link href={`/trocar-senha?back=${BACK}`} className="font-semibold text-apoio hover:text-ciano">Alterar senha</Link>
           <form action={logoutAction}><button className="font-semibold text-apoio hover:text-despesa">Sair</button></form>
         </div>
       </div>
@@ -121,10 +126,10 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       <Banner ok={sp.ok} err={sp.err} />
 
       {link && (
-        <div className="mb-6 rounded-lg border border-verde-borda bg-verde-claro p-4">
+        <div className="mb-6 rounded-lg border border-ciano/50 bg-indigo-elevado p-4 shadow-[inset_3px_0_0_var(--c-ciano)]">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-semibold text-verde">Link de ativação de {link.name}</p>
+              <p className="font-semibold text-tinta">Link de ativação de {link.name}</p>
               <p className="text-xs text-apoio">{link.email} · vale até {dateTime(link.expiresAt)} · só pode ser usado uma vez</p>
             </div>
             <form action={dismissLink}><button className="text-xs font-semibold text-apoio hover:text-tinta">Fechar</button></form>
@@ -138,18 +143,24 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       )}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-        <Card title={`Usuários (${users.length})`}>
+        <Card title={`Usuários (${users.length})`} actions={<OnlineSummary count={online} />}>
           <div className="-mx-5 overflow-x-auto">
             <table className="table">
-              <thead><tr><th>Nome</th><th>Status</th><th>Criado em</th><th /></tr></thead>
+              <thead><tr><th>Pessoa</th><th>Situação</th><th>Último login</th><th><span className="sr-only">Ações</span></th></tr></thead>
               <tbody>
                 {users.map((u) => {
                   const self = u.id === session.user.id;
+                  const seen = relativeTime(u.lastSeenAt);
                   return (
                     <tr key={u.id}>
                       <td>
-                        <div className="font-medium">{u.name} {u.isAdmin && <Badge color="blue">Admin</Badge>}</div>
-                        <div className="text-xs text-apoio">{u.email}</div>
+                        <div className="flex items-center gap-3">
+                          <Beacon online={u.online} title={u.online ? 'Online agora' : seen ? `Visto ${seen}` : 'Nunca acessou'} />
+                          <div className="min-w-0">
+                            <div className="font-semibold">{u.name}{self && <span className="font-normal text-apoio"> (você)</span>} {u.isAdmin && <Badge color="blue">Admin</Badge>}</div>
+                            <div className="truncate text-xs text-apoio">{u.email}</div>
+                          </div>
+                        </div>
                       </td>
                       <td>
                         <Badge color={STATUS[u.status].color}>{STATUS[u.status].label}</Badge>
@@ -158,20 +169,40 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                         )}
                         {u.status === 'ACTIVE' && u.mustChangePassword && <div className="mt-1 text-xs text-apoio">Senha provisória</div>}
                       </td>
-                      <td className="text-apoio">{dateTime(u.createdAt)}</td>
+                      <td className="tabular whitespace-nowrap">
+                        {u.lastLoginAt ? (
+                          <>
+                            <div>{dateTime(u.lastLoginAt)}</div>
+                            <div className="text-xs text-apoio">{u.online ? 'online agora' : seen ? `visto ${seen}` : relativeTime(u.lastLoginAt)}</div>
+                          </>
+                        ) : (
+                          <span className="text-apoio">Nunca entrou</span>
+                        )}
+                      </td>
                       <td>
-                        <div className="flex justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1">
                           {u.status === 'PENDING' && (
-                            <>
-                              <form action={newLink}><input type="hidden" name="id" value={u.id} /><button className="btn-secondary !py-1 text-xs">Novo link</button></form>
-                              <form action={removeUser}><input type="hidden" name="id" value={u.id} /><button className="btn-danger">Excluir</button></form>
-                            </>
+                            <form action={newLink}><input type="hidden" name="id" value={u.id} /><button className="btn-secondary !py-1 text-xs">Novo link</button></form>
                           )}
                           {!self && u.status === 'ACTIVE' && (
-                            <form action={setBlocked}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="op" value="block" /><button className="btn-danger">Bloquear</button></form>
+                            <form action={setBlocked}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="op" value="block" /><button className="btn-secondary !py-1 text-xs">Bloquear</button></form>
                           )}
                           {u.status === 'BLOCKED' && (
                             <form action={setBlocked}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="op" value="unblock" /><button className="btn-secondary !py-1 text-xs">Desbloquear</button></form>
+                          )}
+                          {!self && (
+                            <form action={removeUser}>
+                              <input type="hidden" name="id" value={u.id} />
+                              <ConfirmButton
+                                label={`Remover ${u.name}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-despesa transition hover:bg-despesa/10 disabled:opacity-50"
+                                message={u.status === 'PENDING'
+                                  ? `Excluir a conta de ${u.name}? O link de ativação deixa de valer.`
+                                  : `Remover ${u.name}? A pessoa perde o acesso e sai das famílias. Os lançamentos e o histórico continuam guardados.`}
+                              >
+                                <TrashIcon />
+                              </ConfirmButton>
+                            </form>
                           )}
                         </div>
                       </td>
@@ -206,5 +237,24 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
         </Card>
       </div>
     </div>
+  );
+}
+
+/** Farol de presença: ciano aceso (com pulso suave) quando houve atividade nos últimos 5 minutos. */
+function Beacon({ online, title }: { online: boolean; title: string }) {
+  return (
+    <span className="relative inline-flex h-3 w-3 shrink-0" title={title} role="img" aria-label={title}>
+      {online && <span className="absolute inline-flex h-full w-full rounded-full bg-ciano opacity-60 motion-safe:animate-ping" />}
+      <span className={`relative inline-flex h-3 w-3 rounded-full ${online ? 'bg-ciano shadow-[0_0_8px_var(--c-ciano)] ring-2 ring-noite/70' : 'bg-apoio/35'}`} />
+    </span>
+  );
+}
+
+function OnlineSummary({ count }: { count: number }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-noite px-2.5 py-1 text-xs font-semibold text-[var(--c-pessego)]">
+      <span className={`h-2 w-2 rounded-full ${count ? 'bg-ciano shadow-[0_0_6px_var(--c-ciano)]' : 'bg-white/30'}`} aria-hidden="true" />
+      {count === 1 ? '1 online agora' : `${count} online agora`}
+    </span>
   );
 }

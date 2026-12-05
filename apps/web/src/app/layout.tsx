@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   applicationName: 'Laço',
 };
 
-export const viewport: Viewport = { themeColor: '#174B43' };
+export const viewport: Viewport = { themeColor: '#1b1846' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

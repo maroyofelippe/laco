@@ -18,3 +18,17 @@ export const SCOPE_LABEL: Record<string, string> = { FAMILY: 'Família', CATEGOR
 export const PERIOD_LABEL: Record<string, string> = { WEEKLY: 'Semanal', MONTHLY: 'Mensal', CARD_CYCLE: 'Ciclo da fatura', CUSTOM: 'Personalizado' };
 export const STATUS_LABEL: Record<string, string> = { OPEN: 'Aberta', CLOSED: 'Fechada', PAID: 'Paga', PARTIAL: 'Parcial', OVERDUE: 'Vencida' };
 export const isAdmin = (role: string) => role === 'OWNER' || role === 'ADMIN';
+
+/** "agora", "há 5 min", "há 3 h", "ontem", "há 4 dias" ou a data, para datas antigas. */
+export const relativeTime = (d: string | null | undefined, now = Date.now()) => {
+  if (!d) return null;
+  const min = Math.floor((now - new Date(d).getTime()) / 60_000);
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const days = Math.floor(h / 24);
+  if (days === 1) return 'ontem';
+  if (days < 30) return `há ${days} dias`;
+  return dateTime(d);
+};
