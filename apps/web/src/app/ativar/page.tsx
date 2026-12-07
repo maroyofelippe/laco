@@ -73,7 +73,7 @@ export default async function ActivatePage({ searchParams }: { searchParams: Pro
         <>
           <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-enfase">Ativar conta</h1>
           <p className="mt-4 rounded-md border border-despesa/40 bg-despesa/10 px-4 py-3 text-sm text-despesa">{problem}</p>
-          <Link href="/login" className="mt-4 inline-block text-sm text-apoio hover:text-ciano">Ir para o login</Link>
+          <Link href="/login" className="mt-4 inline-block text-sm text-apoio hover:text-acento-texto">Ir para o login</Link>
         </>
       )}
     </main>

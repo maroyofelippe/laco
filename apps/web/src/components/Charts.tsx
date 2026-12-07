@@ -3,8 +3,14 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveCo
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-// Gráficos ficam sobre o pêssego: receitas em verde-azulado, despesas em vermelho, barras neutras em indigo
-const C = { receita: '#0A6E57', despesa: '#B3203F', verde: '#2E2A7A', grade: '#F3C9B1', eixo: '#6C5E7B', cursor: 'rgba(27,24,70,0.06)', semCor: '#A99BB0' };
+// Cores pelas variáveis do tema: os gráficos acompanham o claro/escuro sem re-renderizar.
+// Receitas e despesas nas cores semânticas; barras neutras na cor dos 30% (berinjela / lilás).
+const C = { receita: 'var(--receita)', despesa: 'var(--despesa)', neutra: 'var(--enfase)', grade: 'var(--borda)', eixo: 'var(--apoio)', cursor: 'var(--c-grafico-cursor)', semCor: 'var(--apoio)' };
+const TIP = {
+  contentStyle: { borderRadius: 10, borderColor: 'var(--borda)', background: 'var(--c-campo)', color: 'var(--tinta)', fontFamily: 'inherit' },
+  labelStyle: { color: 'var(--tinta)', fontWeight: 700 },
+  itemStyle: { color: 'var(--tinta)' },
+};
 const short = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : String(v));
 const fmt = (v: unknown) => brl2.format(Number(v));
 
@@ -15,8 +21,8 @@ export function TimeseriesChart({ data }: { data: { label: string; income: numbe
         <CartesianGrid vertical={false} stroke={C.grade} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} stroke={C.eixo} />
         <YAxis tickFormatter={short} tickLine={false} axisLine={false} fontSize={12} stroke={C.eixo} width={56} />
-        <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#F3C9B1', fontFamily: 'inherit' }} formatter={fmt} cursor={{ fill: C.cursor }} />
-        <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+        <Tooltip {...TIP} formatter={fmt} cursor={{ fill: C.cursor }} />
+        <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: 'var(--apoio)' }} />
         <Bar dataKey="income" name="Receitas" fill={C.receita} radius={[4, 4, 0, 0]} maxBarSize={22} />
         <Bar dataKey="expense" name="Despesas" fill={C.despesa} radius={[4, 4, 0, 0]} maxBarSize={22} />
       </BarChart>
@@ -34,7 +40,7 @@ export function CategoryChart({ data }: { data: { name: string; amount: number; 
             <Pie data={top} dataKey="amount" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={1.5} stroke="none">
               {top.map((d, i) => <Cell key={i} fill={d.color ?? C.semCor} />)}
             </Pie>
-            <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#F3C9B1', fontFamily: 'inherit' }} formatter={fmt} />
+            <Tooltip {...TIP} formatter={fmt} />
           </PieChart>
         </ResponsiveContainer>
       </div>
@@ -58,8 +64,8 @@ export function MemberChart({ data }: { data: { name: string; expense: number }[
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 96, left: 0, bottom: 0 }}>
         <XAxis type="number" hide />
         <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} fontSize={13} width={70} stroke={C.eixo} />
-        <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#F3C9B1', fontFamily: 'inherit' }} formatter={fmt} cursor={{ fill: C.cursor }} />
-        <Bar dataKey="expense" name="Gastos" fill={C.verde} radius={[0, 4, 4, 0]} maxBarSize={22} label={{ position: 'right', formatter: (v: number) => brl.format(v), fontSize: 12, fill: C.eixo }} />
+        <Tooltip {...TIP} formatter={fmt} cursor={{ fill: C.cursor }} />
+        <Bar dataKey="expense" name="Gastos" fill={C.neutra} radius={[0, 4, 4, 0]} maxBarSize={22} label={{ position: 'right', formatter: (v: number) => brl.format(v), fontSize: 12, fill: C.eixo }} />
       </BarChart>
     </ResponsiveContainer>
   );

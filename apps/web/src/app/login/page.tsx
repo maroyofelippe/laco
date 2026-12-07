@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-indigo-profundo p-12 lg:flex">
+      <section className="relative hidden flex-col justify-between overflow-hidden p-12 moldura lg:flex">
         <div className="flex items-center gap-3">
           <LacoSymbol size={40} />
           <span className="text-2xl font-extrabold tracking-tight text-enfase">Laço</span>
@@ -20,15 +20,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <ul className="mt-10 space-y-3 text-sm text-tinta">
             {['Organizar juntos', 'Planejar com clareza', 'Viver melhor'].map((t) => (
               <li key={t} className="flex items-center gap-3">
-                <span className="h-2 w-2 rounded-full bg-ciano shadow-[0_0_10px_var(--c-ciano)]" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-acento shadow-[0_0_10px_var(--c-acento)]" aria-hidden="true" />
                 {t}
               </li>
             ))}
           </ul>
         </div>
         <p className="relative z-10 text-xs text-apoio">Painel da família</p>
-        {/* O símbolo em grande escala: a casa some no indigo, o laço em ciano fica como assinatura */}
-        <div className="pointer-events-none absolute -bottom-24 -right-20 opacity-90" style={{ ['--enfase' as string]: 'var(--c-indigo-elevado)' }} aria-hidden="true">
+        {/* O símbolo em grande escala: a casa some na moldura, o laço no acento fica como assinatura */}
+        <div className="pointer-events-none absolute -bottom-24 -right-20 opacity-90" style={{ ['--enfase' as string]: 'var(--c-moldura-elevada)' }} aria-hidden="true">
           <LacoSymbol size={420} />
         </div>
       </section>

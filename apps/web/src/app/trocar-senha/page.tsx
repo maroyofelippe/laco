@@ -64,7 +64,7 @@ export default async function ChangePasswordPage({ searchParams }: { searchParam
         <SubmitButton className="btn w-full" pendingText="Salvando...">Salvar nova senha</SubmitButton>
       </form>
       <div className="mt-4 flex justify-between text-sm">
-        {forced ? <span /> : <Link href={sp.back ?? '/familias'} className="text-apoio hover:text-ciano">Voltar</Link>}
+        {forced ? <span /> : <Link href={sp.back ?? '/familias'} className="text-apoio hover:text-acento-texto">Voltar</Link>}
         <form action={logoutAction}><button className="text-apoio hover:text-despesa">Sair</button></form>
       </div>
     </main>

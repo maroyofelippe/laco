@@ -29,8 +29,8 @@ export function Card({ title, children, className = '', actions }: { title?: str
 export function Stat({ label, value, tone = 'default', hint, highlight = false }: { label: string; value: string; tone?: 'default' | 'income' | 'expense'; hint?: string; highlight?: boolean }) {
   const color = tone === 'income' ? 'text-receita' : tone === 'expense' ? 'text-despesa' : 'text-tinta';
   return (
-    <div className={`rounded-lg border p-4 ${highlight ? 'tema-escuro border-ciano/50 bg-indigo-elevado shadow-[inset_0_3px_0_var(--c-ciano)]' : 'border-borda bg-superficie'}`}>
-      <div className={`text-xs font-semibold ${highlight ? 'text-ciano' : 'text-apoio'}`}>{label}</div>
+    <div className={`rounded-lg border p-4 ${highlight ? 'destaque border-transparent shadow-[inset_0_3px_0_var(--c-acento)]' : 'border-borda bg-superficie'}`}>
+      <div className={`text-xs font-semibold ${highlight ? 'text-acento-texto' : 'text-apoio'}`}>{label}</div>
       <div className={`tabular mt-1 text-2xl font-bold ${highlight ? 'text-tinta' : color}`}>{value}</div>
       {hint && <div className="mt-0.5 text-xs text-apoio">{hint}</div>}
     </div>
@@ -51,7 +51,7 @@ export function Badge({ children, color = 'gray' }: { children: ReactNode; color
 export function Banner({ ok, err }: { ok?: string; err?: string }) {
   if (!ok && !err) return null;
   return (
-    <div role="status" className={`mb-5 rounded-md border px-4 py-3 text-sm ${err ? 'border-despesa/40 bg-despesa/10 text-despesa' : 'border-ciano/40 bg-ciano/10 text-tinta'}`}>
+    <div role="status" className={`mb-5 rounded-md border px-4 py-3 text-sm ${err ? 'border-despesa/40 bg-despesa/10 text-despesa' : 'border-acento/50 bg-acento/10 text-tinta'}`}>
       {err ?? ok}
     </div>
   );

@@ -1,80 +1,145 @@
 @import "tailwindcss";
 
 /*
- * Tema do painel Laço — 60 / 30 / 10
- *   60% Indigo Noturno  → moldura: fundo, barra lateral, cabeçalhos
- *   30% Pêssego Claro   → superfícies de leitura: cartões, tabelas, formulários
- *   10% Ciano Elétrico  → só ação e estado: botão principal, item ativo, foco, "online"
+ * Temas do painel Laço — regra 60 / 30 / 10
  *
- * As cores de texto/borda são CONTEXTUAIS: definidas como variáveis que mudam conforme o fundo.
- * Sobre o indigo (padrão) o texto é claro; dentro de .bg-superficie, .input ou .tema-claro ele vira indigo.
- * Assim `text-tinta`, `text-apoio`, `border-borda` etc. funcionam nos dois fundos sem classes extras.
- * Ciano nunca é usado como cor de texto sobre pêssego (contraste insuficiente): lá ele só aparece como preenchimento.
+ *   CLARO  · 60% Lona de Algodão → fundo e cartões (a tela "respira" no tom cru)
+ *          · 30% Tinta Berinjela → moldura (menu lateral, barra do topo), textos, títulos, cartão em destaque
+ *          · 10% Laranja Papaia  → só ação e estado: botão principal, item ativo, foco, contadores
+ *
+ *   ESCURO · 60% Preto Ameixa    → fundo, cartões e moldura (tons da mesma família, sem ofuscar)
+ *          · 30% Lilás Tatuagem  → textos, títulos, bordas, ações secundárias, cartão em destaque
+ *          · 10% Verde Neon      → só ação e estado
+ *
+ * O tema fica em <html data-theme="claro|escuro">. Sem o atributo vale o claro.
+ *
+ * As cores de texto/borda são CONTEXTUAIS: variáveis que mudam conforme o fundo em que estão.
+ *   base      → fundo e cartões do tema
+ *   .moldura  → menu lateral / barra do topo (no claro é berinjela, então o texto vira claro)
+ *   .destaque → cartão de destaque, preenchido com a cor dos 30%
+ * Assim `text-tinta`, `text-apoio`, `border-borda` etc. funcionam em qualquer fundo sem classes extras.
+ *
+ * Acento (papaia / neon) como TEXTO só via `text-acento-texto`, que escurece o papaia sobre a lona
+ * para manter contraste AA; `bg-acento` é o preenchimento puro.
  */
-:root {
-  /* Paleta fixa */
-  --c-indigo: #1b1846; /* Indigo Noturno */
-  --c-indigo-profundo: #120f33;
-  --c-indigo-elevado: #26225e;
-  --c-pessego: #ffe6d5; /* Pêssego Claro */
-  --c-pessego-campo: #fff4ec;
-  --c-ciano: #22e1ff; /* Ciano Elétrico */
-  --c-ciano-forte: #00c2de;
-  --c-noite: #0d0b2e; /* texto sobre ciano */
-  --c-alerta: #f2a93b;
-  --c-alerta-claro: #ffe0a8;
-  --c-alerta-texto: #7a4a00;
-  --c-receita-claro: #d3f2e6;
-  --c-despesa-claro: #ffd3da;
 
-  /* Contexto escuro (sobre o indigo) */
-  --tinta: #ffede1;
-  --apoio: #a9a5db;
-  --enfase: #ffd9c2;
-  --borda: #36317a;
-  --areia: #24205a;
-  --receita: #5ee6be;
-  --despesa: #ff8fa5;
+/* ---------- Tema claro (padrão) ---------- */
+:root {
+  --c-lona: #f2ece1; /* Lona de Algodão */
+  --c-berinjela: #4a1e3f; /* Tinta Berinjela */
+  --c-papaia: #f7873a; /* Laranja Papaia */
+
+  --c-fundo: var(--c-lona);
+  --c-superficie: #fbf8f3;
+  --c-campo: #fffdf9;
+  --c-moldura: #3b1732;
+  --c-moldura-elevada: #57284b;
+  --c-destaque: var(--c-berinjela);
+  --c-acento: var(--c-papaia);
+  --c-acento-forte: #e8721f;
+  --c-sobre-acento: #2b0f24;
+  --c-alerta: #e0961f;
+  --c-alerta-claro: #fbe3b8;
+  --c-alerta-texto: #6e4300;
+  --c-receita-claro: #d5efe4;
+  --c-despesa-claro: #f9d9df;
+  --c-grafico-cursor: rgb(74 30 63 / 0.07);
 
   --radius-campo: 8px;
   --radius-cartao: 14px;
+}
+
+/* Contexto base do claro: texto berinjela sobre lona */
+:root,
+.bg-superficie,
+.input {
+  --tinta: #3b1732;
+  --apoio: #765a6d;
+  --enfase: #4a1e3f;
+  --borda: #e2d4c7;
+  --areia: #ebe1d5;
+  --receita: #0b6b52;
+  --despesa: #b3203f;
+  --acento-txt: #a3470b; /* papaia escurecido: 5,2:1 sobre a lona */
+  color-scheme: light;
+}
+
+/* Moldura e destaque do claro: berinjela, texto claro, papaia puro */
+.moldura,
+.destaque {
+  --tinta: #fbefea;
+  --apoio: #cdb3c4;
+  --enfase: #ffe4d1;
+  --borda: #5c2c50;
+  --areia: #4f2145;
+  --receita: #6fe3bf;
+  --despesa: #ff9bb0;
+  --acento-txt: var(--c-papaia);
   color-scheme: dark;
 }
 
-/* Contexto claro (sobre o pêssego) */
-.bg-superficie,
-.input,
-.tema-claro {
-  --tinta: #1b1846;
-  --apoio: #6c5e7b;
-  --enfase: #2e2a7a;
-  --borda: #f3c9b1;
-  --areia: #fdd9c3;
-  --receita: #0a6e57;
-  --despesa: #b3203f;
-  color-scheme: light;
+/* ---------- Tema escuro ---------- */
+[data-theme="escuro"] {
+  --c-ameixa: #1d1320; /* Preto Ameixa */
+  --c-lilas: #b89bdb; /* Lilás Tatuagem */
+  --c-neon: #39ff14; /* Verde Neon */
+
+  --c-fundo: var(--c-ameixa);
+  --c-superficie: #271a2b;
+  --c-campo: #2f2134;
+  --c-moldura: #160e19;
+  --c-moldura-elevada: #2c1e31;
+  --c-destaque: var(--c-lilas);
+  --c-acento: var(--c-neon);
+  --c-acento-forte: #2ee00f;
+  --c-sobre-acento: #10200c;
+  --c-alerta: #f2b04a;
+  --c-alerta-claro: #3b2b12;
+  --c-alerta-texto: #f6cd85;
+  --c-receita-claro: #15362a;
+  --c-despesa-claro: #3e1a26;
+  --c-grafico-cursor: rgb(184 155 219 / 0.08);
 }
-/* Volta ao contexto escuro dentro de uma superfície clara (ex.: destaque escuro num cartão) */
-.tema-escuro {
-  --tinta: #ffede1;
-  --apoio: #a9a5db;
-  --enfase: #ffd9c2;
-  --borda: #36317a;
-  --areia: #24205a;
-  --receita: #5ee6be;
+
+/* Contexto base do escuro: lilás sobre ameixa (vale também para a moldura) */
+[data-theme="escuro"],
+[data-theme="escuro"] .bg-superficie,
+[data-theme="escuro"] .input,
+[data-theme="escuro"] .moldura {
+  --tinta: #efe6f5;
+  --apoio: #a991c3;
+  --enfase: #cbb1ec;
+  --borda: #3d2c46;
+  --areia: #33243a;
+  --receita: #5ee6a8;
   --despesa: #ff8fa5;
+  --acento-txt: var(--c-neon);
   color-scheme: dark;
+}
+
+/* Destaque do escuro: preenchido de lilás, texto ameixa */
+[data-theme="escuro"] .destaque {
+  --tinta: #1d1320;
+  --apoio: #42305a;
+  --enfase: #1d1320;
+  --borda: #9a7cc0;
+  --areia: #a98bcf;
+  --receita: #0b5a3e;
+  --despesa: #8e1430;
+  --acento-txt: #1d1320;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-fundo: var(--c-indigo);
-  --color-indigo-profundo: var(--c-indigo-profundo);
-  --color-indigo-elevado: var(--c-indigo-elevado);
-  --color-superficie: var(--c-pessego);
-  --color-campo: var(--c-pessego-campo);
-  --color-ciano: var(--c-ciano);
-  --color-ciano-forte: var(--c-ciano-forte);
-  --color-noite: var(--c-noite);
+  --color-fundo: var(--c-fundo);
+  --color-superficie: var(--c-superficie);
+  --color-campo: var(--c-campo);
+  --color-moldura: var(--c-moldura);
+  --color-moldura-elevada: var(--c-moldura-elevada);
+  --color-destaque: var(--c-destaque);
+  --color-acento: var(--c-acento);
+  --color-acento-forte: var(--c-acento-forte);
+  --color-sobre-acento: var(--c-sobre-acento);
   --color-alerta: var(--c-alerta);
   --color-alerta-claro: var(--c-alerta-claro);
   --color-alerta-texto: var(--c-alerta-texto);
@@ -87,6 +152,7 @@
   --color-areia: var(--areia);
   --color-receita: var(--receita);
   --color-despesa: var(--despesa);
+  --color-acento-texto: var(--acento-txt);
   --font-sans: "Nunito Sans Variable", "Nunito Sans", "Segoe UI", Roboto, Arial, sans-serif;
   --radius-md: var(--radius-campo);
   --radius-lg: var(--radius-cartao);
@@ -102,31 +168,36 @@
     text-wrap: balance;
   }
   ::selection {
-    background: color-mix(in oklab, var(--c-ciano) 35%, transparent);
+    background: color-mix(in oklab, var(--c-acento) 35%, transparent);
   }
   :focus-visible {
-    outline: 2px solid var(--c-ciano);
+    outline: 2px solid var(--acento-txt);
     outline-offset: 2px;
   }
 }
 
-/* O texto de uma superfície clara herda a tinta indigo; utilitários text-* continuam vencendo */
 @layer components {
   .bg-superficie,
-  .tema-claro,
-  .tema-escuro {
+  .moldura,
+  .destaque {
     color: var(--tinta);
+  }
+  .moldura {
+    background-color: var(--c-moldura);
+  }
+  .destaque {
+    background-color: var(--c-destaque);
   }
 
   .input {
-    @apply w-full rounded-md border border-borda bg-campo px-3 py-2 text-sm text-tinta outline-none transition placeholder:text-apoio/70 focus:border-enfase focus:ring-2 focus:ring-ciano/60;
+    @apply w-full rounded-md border border-borda bg-campo px-3 py-2 text-sm text-tinta outline-none transition placeholder:text-apoio/70 focus:border-enfase focus:ring-2 focus:ring-acento/60;
   }
   .label {
     @apply mb-1 block text-xs font-semibold text-apoio;
   }
-  /* Ação principal: o único ciano grande da tela */
+  /* Ação principal: o único acento grande da tela */
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-ciano px-4 py-2 text-sm font-bold text-noite transition hover:bg-ciano-forte disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-acento px-4 py-2 text-sm font-bold text-sobre-acento transition hover:bg-acento-forte disabled:opacity-60;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-borda bg-transparent px-3 py-1.5 text-sm font-semibold text-enfase transition hover:bg-areia;

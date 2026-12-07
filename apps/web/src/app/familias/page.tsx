@@ -36,8 +36,8 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
           <p className="text-sm text-apoio">Qual família você quer acompanhar hoje?</p>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          {session?.user.isAdmin && <Link href="/admin/usuarios" className="font-semibold text-apoio hover:text-ciano">Usuários</Link>}
-          <Link href="/trocar-senha?back=/familias" className="font-semibold text-apoio hover:text-ciano">Alterar senha</Link>
+          {session?.user.isAdmin && <Link href="/admin/usuarios" className="font-semibold text-apoio hover:text-acento-texto">Usuários</Link>}
+          <Link href="/trocar-senha?back=/familias" className="font-semibold text-apoio hover:text-acento-texto">Alterar senha</Link>
           <form action={logoutAction}><button className="btn-secondary">Sair</button></form>
         </div>
       </div>
@@ -45,7 +45,7 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
       <ul className="space-y-2">
         {families.map((f) => (
           <li key={f.id}>
-            <Link href={`/f/${f.id}/dashboard`} className="flex items-center justify-between rounded-lg border border-borda bg-superficie p-4 transition hover:border-ciano">
+            <Link href={`/f/${f.id}/dashboard`} className="flex items-center justify-between rounded-lg border border-borda bg-superficie p-4 transition hover:border-acento">
               <span className="font-semibold text-tinta">{f.name}</span>
               <span className="text-xs text-apoio">{ROLE_LABEL[f.role]}</span>
             </Link>

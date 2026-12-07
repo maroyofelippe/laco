@@ -180,7 +180,7 @@ export default async function TransactionsPage({ params, searchParams }: { param
               </div>
               <div className="group rounded-md border border-borda p-3 has-[:checked]:border-enfase/40 has-[:checked]:bg-areia/50">
                 <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-                  <input type="checkbox" name="repeat" className="h-4 w-4 accent-[var(--c-indigo)]" />
+                  <input type="checkbox" name="repeat" className="h-4 w-4 accent-[var(--enfase)]" />
                   <RepeatIcon /> Repetir nos meses seguintes
                 </label>
                 <div className="mt-2 hidden items-center gap-2 text-sm group-has-[:checked]:flex">

@@ -59,7 +59,7 @@ export default async function BudgetsPage({ params, searchParams }: { params: Pr
                   <td>{admin ? <input className="input !py-1 text-right" name={`b_${i.categoryId}`} defaultValue={Number(i.planned) ? i.planned.replace('.', ',') : ''} placeholder="—" inputMode="decimal" aria-label={`Planejado para ${i.name}`} /> : money(i.planned)}</td>
                   {admin && (
                     <td className="text-center">
-                      <input type="checkbox" name={`r_${i.categoryId}`} className="h-4 w-4 cursor-pointer accent-[var(--c-indigo)]" aria-label={`${i.name}: despesa de todo mês`} title="Repetir este valor nos meses seguintes" />
+                      <input type="checkbox" name={`r_${i.categoryId}`} className="h-4 w-4 cursor-pointer accent-[var(--enfase)]" aria-label={`${i.name}: despesa de todo mês`} title="Repetir este valor nos meses seguintes" />
                     </td>
                   )}
                   <td className="text-right tabular">{money(i.actual)}</td>

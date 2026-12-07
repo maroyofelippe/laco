@@ -113,12 +113,12 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
   const online = users.filter((u) => u.online).length;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-8">
+    <div className="mx-auto max-w-6xl p-4 pt-16 md:p-8 md:pt-16">
       <div className="mb-6 flex items-center justify-between">
         <LacoLogo size={30} />
         <div className="flex items-center gap-4 text-sm">
-          <Link href="/familias" className="font-semibold text-apoio hover:text-ciano">Famílias</Link>
-          <Link href={`/trocar-senha?back=${BACK}`} className="font-semibold text-apoio hover:text-ciano">Alterar senha</Link>
+          <Link href="/familias" className="font-semibold text-apoio hover:text-acento-texto">Famílias</Link>
+          <Link href={`/trocar-senha?back=${BACK}`} className="font-semibold text-apoio hover:text-acento-texto">Alterar senha</Link>
           <form action={logoutAction}><button className="font-semibold text-apoio hover:text-despesa">Sair</button></form>
         </div>
       </div>
@@ -126,7 +126,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       <Banner ok={sp.ok} err={sp.err} />
 
       {link && (
-        <div className="mb-6 rounded-lg border border-ciano/50 bg-indigo-elevado p-4 shadow-[inset_3px_0_0_var(--c-ciano)]">
+        <div className="mb-6 rounded-lg border border-acento/50 bg-superficie p-4 shadow-[inset_3px_0_0_var(--c-acento)]">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="font-semibold text-tinta">Link de ativação de {link.name}</p>
@@ -240,20 +240,20 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
   );
 }
 
-/** Farol de presença: ciano aceso (com pulso suave) quando houve atividade nos últimos 5 minutos. */
+/** Farol de presença: acento aceso (com pulso suave) quando houve atividade nos últimos 5 minutos. */
 function Beacon({ online, title }: { online: boolean; title: string }) {
   return (
     <span className="relative inline-flex h-3 w-3 shrink-0" title={title} role="img" aria-label={title}>
-      {online && <span className="absolute inline-flex h-full w-full rounded-full bg-ciano opacity-60 motion-safe:animate-ping" />}
-      <span className={`relative inline-flex h-3 w-3 rounded-full ${online ? 'bg-ciano shadow-[0_0_8px_var(--c-ciano)] ring-2 ring-noite/70' : 'bg-apoio/35'}`} />
+      {online && <span className="absolute inline-flex h-full w-full rounded-full bg-acento opacity-60 motion-safe:animate-ping" />}
+      <span className={`relative inline-flex h-3 w-3 rounded-full ${online ? 'bg-acento shadow-[0_0_8px_var(--c-acento)] ring-2 ring-sobre-acento/40' : 'bg-apoio/35'}`} />
     </span>
   );
 }
 
 function OnlineSummary({ count }: { count: number }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-noite px-2.5 py-1 text-xs font-semibold text-[var(--c-pessego)]">
-      <span className={`h-2 w-2 rounded-full ${count ? 'bg-ciano shadow-[0_0_6px_var(--c-ciano)]' : 'bg-white/30'}`} aria-hidden="true" />
+    <span className="inline-flex items-center gap-2 moldura rounded-full px-2.5 py-1 text-xs font-semibold text-tinta">
+      <span className={`h-2 w-2 rounded-full ${count ? 'bg-acento shadow-[0_0_6px_var(--c-acento)]' : 'bg-apoio/50'}`} aria-hidden="true" />
       {count === 1 ? '1 online agora' : `${count} online agora`}
     </span>
   );
