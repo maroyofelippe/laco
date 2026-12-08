@@ -6,6 +6,8 @@
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",
+    "start:prod": "node dist/db/migrate.js && node dist/main.js",
+    "db:migrate:prod": "node dist/db/migrate.js",
     "dev": "nest start --watch",
     "keys": "node scripts/gen-keys.mjs",
     "db:setup": "ts-node scripts/db-setup.ts",

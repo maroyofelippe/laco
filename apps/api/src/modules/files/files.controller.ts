@@ -34,11 +34,11 @@ export class FilesController {
     if (!mime || !mime.startsWith('image/')) throw Errors.unprocessable('UNSUPPORTED_FILE', 'Envie uma foto em JPEG, PNG ou WebP.');
     const id = newId();
     const key = `families/${ctx.familyId}/receipts/${id}.${EXT[mime]}`;
-    await this.storage.put(key, file.buffer);
+    const bucket = await this.storage.put(key, file.buffer);
     await this.db.transaction().execute(async (trx) => {
       await trx
         .insertInto('files')
-        .values({ id, family_id: ctx.familyId, kind: 'RECEIPT_IMAGE', storage_bucket: this.storage.bucket, storage_key: key, original_name: (file.originalname || 'nota').slice(0, 255), mime_type: mime, size_bytes: file.size, sha256: sha256(file.buffer), status: 'STORED', uploaded_by: ctx.userId })
+        .values({ id, family_id: ctx.familyId, kind: 'RECEIPT_IMAGE', storage_bucket: bucket, storage_key: key, original_name: (file.originalname || 'nota').slice(0, 255), mime_type: mime, size_bytes: file.size, sha256: sha256(file.buffer), status: 'STORED', uploaded_by: ctx.userId })
         .execute();
       await trx.insertInto('transaction_attachments').values({ transaction_id: txId, file_id: id, family_id: ctx.familyId }).execute();
       await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'attachment.create', entityType: 'transaction', entityId: txId, diff: { fileId: id, mime, size: file.size }, meta }, trx);
@@ -68,13 +68,14 @@ export class FilesController {
     // Anexo de lançamento: aplica a visibilidade da conta/cartão do lançamento
     const link = await this.db.selectFrom('transaction_attachments').select('transaction_id').where('file_id', '=', fileId).executeTakeFirst();
     if (link) await this.visibleTx(ctx, link.transaction_id);
-    if (!this.storage.exists(f.storage_key)) throw Errors.notFound('Arquivo');
+    const body = await this.storage.read(f.storage_bucket, f.storage_key);
+    if (!body) throw Errors.notFound('Arquivo');
     res.setHeader('Content-Type', f.mime_type);
     res.setHeader('Content-Length', String(f.size_bytes));
     res.setHeader('Content-Disposition', `inline; filename="${f.id}.${EXT[f.mime_type] ?? 'bin'}"`);
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    this.storage.read(f.storage_key).pipe(res);
+    body.pipe(res);
   }
 
   @Delete('transactions/:id/attachments/:fileId')
@@ -85,9 +86,9 @@ export class FilesController {
     if (!atLeast(ctx.role, 'ADMIN') && tx.created_by !== ctx.userId && tx.member_user_id !== ctx.userId) throw Errors.forbidden('Você só pode remover anexos dos seus próprios lançamentos.');
     const r = await this.db.deleteFrom('transaction_attachments').where('family_id', '=', ctx.familyId).where('transaction_id', '=', txId).where('file_id', '=', fileId).executeTakeFirst();
     if (Number(r.numDeletedRows) === 0) throw Errors.notFound('Anexo');
-    const f = await this.db.selectFrom('files').select('storage_key').where('id', '=', fileId).executeTakeFirstOrThrow();
+    const f = await this.db.selectFrom('files').select(['storage_bucket', 'storage_key']).where('id', '=', fileId).executeTakeFirstOrThrow();
     await this.db.updateTable('files').set({ status: 'DELETED' }).where('id', '=', fileId).execute();
-    await this.storage.remove(f.storage_key);
+    await this.storage.remove(f.storage_bucket, f.storage_key);
     await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'attachment.delete', entityType: 'transaction', entityId: txId, diff: { fileId }, meta });
   }
 

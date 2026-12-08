@@ -6,11 +6,12 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { Errors } from './common/errors';
+import { translateConstraint } from './common/validation-messages';
 import { config } from './config';
 
 type VErr = { property: string; constraints?: Record<string, string>; children?: VErr[] };
 function flattenError(e: VErr): { field: string; message: string }[] {
-  const own = Object.values(e.constraints ?? {}).map((m) => ({ field: e.property, message: m }));
+  const own = Object.entries(e.constraints ?? {}).map(([rule, m]) => ({ field: e.property, message: translateConstraint(rule, m) }));
   const kids = (e.children ?? []).flatMap((c) => flattenError(c).map((x) => ({ ...x, field: `${e.property}.${x.field}` })));
   return [...own, ...kids];
 }

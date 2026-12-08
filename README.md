@@ -114,6 +114,36 @@ Backup e restauração usam os utilitários `pg_dump` e `psql` que vêm com o Po
 | `Migrações pendentes` | `npm run db:migrate` |
 | `consegue criar tabelas` | o papel da API tem privilégio demais: `npm run db:setup` corrige os GRANTs |
 
+## 4. API no Render (produção)
+
+A API roda como **Web Service** no Render; o PostgreSQL fica no **Aiven** (TLS com a CA em `apps/api/db/ssl/ca.pem`). O app Android e o painel falam só com a API.
+
+| Campo do serviço | Valor |
+| --- | --- |
+| Root Directory | `apps/api` |
+| Build Command | `npm ci && npm run build` |
+| Start Command | `npm run start:prod` (aplica as migrações pendentes e sobe a API) |
+| Health Check Path | `/api/v1/health` |
+
+O plano gratuito não tem "pre-deploy command", por isso as migrações rodam no início do `start:prod`. Sem migração pendente, isso é uma única consulta; com alguma, ela é aplicada numa transação antes de a API aceitar requisições.
+
+Variáveis de ambiente no Render:
+
+| Variável | Valor |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | dados do serviço no Aiven |
+| `DB_USER`, `DB_PASSWORD` | papel da API (só DML) |
+| `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD` | papel das migrações (necessário pelo `start:prod`) |
+| `DB_SSL` / `DB_SSL_CA` | `true` / `db/ssl/ca.pem` |
+| `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_ISSUER`, `JWT_AUDIENCE` | as mesmas chaves do ambiente atual (trocar desconecta todos) |
+| `CORS_ORIGINS`, `WEB_URL` | endereço público do painel web |
+| `STORAGE_DRIVER` | `db` (padrão em produção; ver abaixo) |
+
+**Arquivos enviados** (fotos de nota, PDFs de extrato): em produção ficam no próprio PostgreSQL (tabela `file_blobs`, migração 004), porque o disco do Render é apagado a cada deploy ou reinício. Entram no backup do banco. Em desenvolvimento continuam em `STORAGE_DIR`.
+
+**API dormindo** (plano gratuito): depois de ~15 min sem uso o Render desliga a API e a próxima requisição leva de 30 a 60 s. O app Android já lida com isso (ver `apps/mobile/README.md`). O agendador de recorrências roda 5 s depois de cada subida e gera tudo o que estiver pendente (a geração é idempotente), então nenhuma recorrência se perde enquanto a API dorme: elas aparecem assim que alguém volta a usar.
+
 ## O que está implementado
 
 **API** (`/api/v1`, erros em Problem Details RFC 9457, valores como string decimal, datas ISO 8601 UTC)
@@ -128,7 +158,7 @@ Backup e restauração usam os utilitários `pg_dump` e `psql` que vêm com o Po
 - **Importação de extrato/fatura em PDF** (`POST /families/:id/imports`, multipart): leitura do texto com pdf.js (sem executar código do PDF), PDF com senha, detecção de PDF escaneado, parser genérico de bancos brasileiros (datas, valores, parcelas "03/10"), duplicados exatos e prováveis (Jaro-Winkler) marcados para pular, categoria sugerida por regras aprendidas da família e por palavras-chave. Nada é gravado até `POST …/imports/:importId/confirm`, que cria todos os lançamentos numa transação e aprende as categorias escolhidas.
 - **Recorrências** (`/families/:id/recurrences`): diária, semanal, mensal, anual; geração idempotente (chave única regra+data) por um agendador interno de hora em hora e por `POST /recurrences/run`.
 - **Sincronização do app** (`GET /families/:id/sync/changes?since=`): lançamentos alterados e excluídos desde o cursor, mais categorias, contas com saldo, cartões e membros.
-- **Anexos** (`/transactions/:id/attachments`, `GET /files/:fileId/content`): foto da nota até 8 MB, tipo conferido pelos bytes do arquivo, download só para quem pode ver o lançamento. Arquivos ficam em `STORAGE_DIR` (padrão `apps/api/storage/`, fora do git).
+- **Anexos** (`/transactions/:id/attachments`, `GET /files/:fileId/content`): foto da nota até 8 MB, tipo conferido pelos bytes do arquivo, download só para quem pode ver o lançamento. Arquivos ficam no PostgreSQL em produção (`file_blobs`) e em `STORAGE_DIR` (padrão `apps/api/storage/`, fora do git) em desenvolvimento.
 - Auditoria de todas as escritas relevantes, logs estruturados (pino) com `requestId`, rate limit (300/min geral, 10/min no login), helmet, CORS restrito.
 
 **Isolamento por família em três camadas**: `FamilyGuard` (membro ativo, senão 404), filtro por `family_id` em todas as consultas e chaves estrangeiras compostas `(family_id, id)` no PostgreSQL — o banco recusa um lançamento que aponte para a categoria de outra família (há teste para isso).
