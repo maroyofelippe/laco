@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/laco_tokens.dart';
 import '../../shared/widgets/brand.dart';
+import 'splash_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -20,6 +23,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _slow = false;
+  Timer? _slowTimer;
   bool _hide = true;
   String? _error;
 
@@ -27,6 +32,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _slowTimer?.cancel();
     super.dispose();
   }
 
@@ -34,14 +40,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
+      _slow = false;
       _error = null;
+    });
+    _slowTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _slow = true);
     });
     try {
       await ref.read(sessionProvider.notifier).login(_email.text, _password.text);
     } on ApiException catch (e) {
       setState(() => _error = e.userMessage);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _slowTimer?.cancel();
+      if (mounted) setState(() => _busy = _slow = false);
     }
   }
 
@@ -98,6 +109,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: _busy ? null : _submit,
                       child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: LacoColors.fundo)) : const Text('Entrar'),
                     ),
+                    if (_busy && _slow) const Padding(padding: EdgeInsets.only(top: 16), child: SlowServerHint()),
                     const SizedBox(height: 12),
                     TextButton(onPressed: () => context.go('/cadastro'), child: const Text('Ainda não tem conta? Criar conta')),
                   ],

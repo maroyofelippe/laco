@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/api/server_warmup.dart';
 import 'core/auth/session.dart';
 import 'core/notifications/alerts_poller.dart';
 import 'core/notifications/background.dart';
@@ -47,6 +48,8 @@ class _LacoAppState extends ConsumerState<LacoApp> {
   }
 
   Future<void> _onResume() async {
+    // A API pode ter dormido enquanto o app estava em segundo plano
+    unawaited(ServerWarmup.ping());
     final fam = ref.read(currentFamilyProvider);
     if (fam == null) return;
     unawaited(ref.read(syncProvider.notifier).syncNow());

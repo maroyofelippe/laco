@@ -49,6 +49,9 @@ dependencies:
   workmanager: ">=0.6.0 <1.0.0"
   app_links: ">=6.0.0 <7.0.0"
 
+  # Versão do app (tela Sobre e registro do aparelho para push)
+  package_info_plus: ^9.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

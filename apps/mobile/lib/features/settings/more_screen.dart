@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_info.dart';
 import '../../core/config.dart';
 import '../../core/data/models.dart';
 import '../../core/notifications/notification_service.dart';
@@ -174,7 +175,7 @@ class MoreScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               const Text(LacoBrand.promise, style: TextStyle(color: LacoColors.apoio)),
               const SizedBox(height: 10),
-              Text('Versão 0.1.0 · servidor ${Uri.tryParse(AppConfig.apiUrl)?.host ?? ''}', style: const TextStyle(color: LacoColors.apoio, fontSize: 12)),
+              Text('Versão ${AppInfo.label} · servidor ${Uri.tryParse(AppConfig.apiUrl)?.host ?? ''}', style: const TextStyle(color: LacoColors.apoio, fontSize: 12)),
             ]),
           ),
           const SizedBox(height: 20),

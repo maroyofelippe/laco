@@ -4,11 +4,12 @@
 
 App Android do Laço. Ele fala **somente com a API** (`/api/v1`): não guarda credencial de banco e nunca acessa o PostgreSQL. Funciona sem internet para lançar e consultar o que já foi baixado, e sincroniza quando a conexão volta.
 
-> **Importante:** este código foi escrito sem um SDK Flutter disponível no ambiente de geração. Ele **não foi compilado nem executado**. Siga o roteiro de validação abaixo e, se aparecer algum erro, envie a saída de `flutter analyze` ou do build para correção.
+> Validado com Flutter 3.50.1: `flutter analyze` sem erros e `flutter test` passando. O `pubspec.lock` é versionado para todo build usar as mesmas dependências.
 
 ## Requisitos
 
-- Flutter **3.27 ou mais novo** (Dart 3.6+), Android SDK 35, JDK 17.
+- Flutter **3.50** (testado no 3.50.1), Android SDK com **NDK 28.2.13676358** (o build instala ou use `sdkmanager "ndk;28.2.13676358"`).
+- JDK do Android Studio (JBR, Java 25). O `android/` usa Gradle 9.5.0, AGP 9.3.1 e Kotlin 2.4.20, os mesmos do modelo do Flutter 3.50.
 - Celular ou emulador com Android 6.0+ (API 23). O ML Kit (leitura da nota) roda no próprio aparelho.
 - API do Laço rodando (veja o README da raiz).
 
@@ -28,17 +29,38 @@ flutter pub get
 flutter analyze
 flutter test
 
-# 4) Rodar no emulador (10.0.2.2 = "localhost" do computador visto pelo emulador)
-flutter run --dart-define=API_URL=http://10.0.2.2:3001/api/v1
+# 4) Rodar no emulador contra a API local (10.0.2.2 = "localhost" do computador visto pelo emulador)
+flutter run --dart-define-from-file=env/dev.json
+
+# 5) Rodar contra a API no Render
+flutter run --dart-define-from-file=env/prod.json
 ```
 
-**Celular físico na mesma rede Wi-Fi**: use o IP do computador, por exemplo `--dart-define=API_URL=http://192.168.0.10:3001/api/v1`. Como esse endereço não é HTTPS, inclua o IP em `android/app/src/main/res/xml/network_security_config.xml` (só para testes) e libere a origem no `CORS_ORIGINS` da API se necessário. Em produção, use somente HTTPS.
+**Celular físico na mesma rede Wi-Fi contra a API local**: crie um `env/lan.json` com o IP do computador (ex.: `{"API_URL": "http://192.168.0.10:3001/api/v1"}`) e inclua esse IP em `android/app/src/debug/res/xml/network_security_config.xml`. Esse arquivo só vale no build de debug; o APK de release aceita **somente HTTPS**.
+
+## Ambientes e API no Render
+
+| Arquivo | `API_URL` | Uso |
+| --- | --- | --- |
+| `env/dev.json` | `http://10.0.2.2:3001/api/v1` | emulador + API local |
+| `env/prod.json` | `https://<servico>.onrender.com/api/v1` | API no Render; é o usado para gerar o APK |
+
+Proteções contra build errado: se o `API_URL` ainda for o exemplo (`SEU-SERVICO`) ou, num build de release, não for HTTPS, o app abre uma tela explicando o problema em vez de ficar sem carregar nada.
+
+**API dormindo (plano gratuito do Render)**: depois de ~15 min sem uso o Render desliga a API, e a primeira chamada leva de 30 a 60 s para acordá-la. O app lida com isso assim:
+
+- ao abrir e ao voltar para o app, chama `GET /health` em segundo plano para já ir acordando a API enquanto a pessoa vê a abertura ou digita a senha;
+- espera até 75 s pela resposta (`ApiTimeouts` em `lib/core/config.dart`);
+- se a abertura ou o login passam de alguns segundos, mostra "Conectando ao servidor…" com a explicação;
+- leituras (GET) que recebem 502/503/504 (API reiniciando) são repetidas até 2 vezes. Sem rede, o app não espera: mostra direto os dados guardados.
+
+Escritas não são repetidas pelo cliente HTTP: as do modo offline já passam pela fila com `Idempotency-Key`.
 
 Contas de demonstração: as mesmas do `npm run db:seed` da API (ver README da raiz).
 
 ### Se o build do Android falhar por versão do Gradle/Kotlin
 
-O `android/` usa AGP 8.7.3, Kotlin 2.1.0 e Gradle 8.10.2. Se a sua versão do Flutter pedir outras:
+O `android/` usa AGP 9.3.1, Kotlin 2.4.20 e Gradle 9.5.0 (modelo do Flutter 3.50, compatível com o Java 25 do Android Studio). Se a sua versão do Flutter pedir outras:
 
 1. Renomeie `android/` para `android_laco/` e rode `flutter create . --platforms=android --org br.app --project-name laco`.
 2. Copie de volta de `android_laco/`: `app/src/main/AndroidManifest.xml`, `app/src/main/res/` (ícones, cores, splash, `xml/network_security_config.xml`) e `MainActivity.kt`.
@@ -48,7 +70,7 @@ O `android/` usa AGP 8.7.3, Kotlin 2.1.0 e Gradle 8.10.2. Se a sua versão do Fl
 
 | Chave | Padrão | Para quê |
 | --- | --- | --- |
-| `API_URL` | `http://10.0.2.2:3001/api/v1` | Endereço da API |
+| `API_URL` | `http://10.0.2.2:3001/api/v1` | Endereço da API (prefira os arquivos `env/*.json` com `--dart-define-from-file`) |
 | `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_PROJECT_ID` | vazio | Push pelo FCM (opcional) |
 
 Sem as chaves do Firebase o app não usa FCM: os alertas chegam pela verificação periódica (WorkManager a cada 15 min, só com internet) e sempre que o app volta ao primeiro plano. Com elas, o app registra o token em `POST /me/devices` e passa a receber push. Não é preciso `google-services.json`: o Firebase é inicializado pelas opções acima.
@@ -95,7 +117,7 @@ O app **não** pede câmera, galeria, arquivos ou localização:
 - **Foto da nota**: abre o app de câmera do sistema (`ACTION_IMAGE_CAPTURE`) ou o seletor de fotos do Android. A leitura (texto e QR Code) é feita no aparelho pelo ML Kit; a foto só é enviada se a pessoa marcar "anexar ao lançamento".
 - **PDF do extrato**: seletor de documentos do sistema (Storage Access Framework), que dá acesso só ao arquivo escolhido.
 - `allowBackup=false`: tokens e dados locais não vão para o backup automático do Google.
-- Tráfego sem HTTPS liberado apenas para `10.0.2.2`, `localhost` e `127.0.0.1`.
+- Tráfego sem HTTPS liberado apenas no build de debug, para `10.0.2.2`, `localhost` e `127.0.0.1` (`src/debug/res/xml/network_security_config.xml`). O release é só HTTPS.
 
 ## Telas
 

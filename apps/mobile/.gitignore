@@ -10,3 +10,4 @@ android/.gradle/
 android/app/google-services.json
 android/key.properties
 *.jks
+# pubspec.lock É versionado: todo build (inclusive o APK) usa exatamente as mesmas versões das dependências.
