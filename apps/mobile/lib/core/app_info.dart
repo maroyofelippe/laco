@@ -12,7 +12,10 @@ abstract final class AppInfo {
     try {
       final info = await PackageInfo.fromPlatform();
       version = info.version;
-      build = info.buildNumber;
+      // Com --split-per-abi o Android recebe build + 1000 × arquitetura (2002 = build 2 no arm64);
+      // na tela mostramos só o build do pubspec
+      final n = int.tryParse(info.buildNumber);
+      build = n == null ? info.buildNumber : '${n % 1000}';
     } catch (_) {
       // Sem a informação da plataforma (ex.: testes): segue sem versão
     }

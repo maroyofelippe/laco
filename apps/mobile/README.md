@@ -66,6 +66,51 @@ O `android/` usa AGP 9.3.1, Kotlin 2.4.20 e Gradle 9.5.0 (modelo do Flutter 3.50
 2. Copie de volta de `android_laco/`: `app/src/main/AndroidManifest.xml`, `app/src/main/res/` (ícones, cores, splash, `xml/network_security_config.xml`) e `MainActivity.kt`.
 3. No `android/app/build.gradle.kts` novo: `namespace`/`applicationId = "br.app.laco"`, `minSdk = 23`, `isCoreLibraryDesugaringEnabled = true` e a dependência `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")` (exigida pelo `flutter_local_notifications`).
 
+## Gerar o APK de release
+
+O release é assinado com uma chave própria; sem ela, o build de release **falha** (não sai assinado com a chave de debug).
+
+**Arquivos da chave (fora do git):**
+
+| Arquivo | O que é |
+| --- | --- |
+| `C:\Users\<você>\.laco\laco-release.jks` | chave de assinatura (PKCS12, alias `laco`, RSA 4096, validade ~27 anos) |
+| `android/key.properties` | senhas e caminho do `.jks` (ignorado pelo git) |
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=laco
+storeFile=C:/Users/<você>/.laco/laco-release.jks
+```
+
+> **Guarde uma cópia do `.jks` e das senhas fora deste computador** (gerenciador de senhas ou pendrive).
+> Sem essa chave não dá para gerar uma atualização que instale por cima do app: o Android recusa
+> APKs com assinatura diferente, e a única saída seria desinstalar (perdendo o que estiver só no aparelho).
+
+**Gerar:**
+
+1. Suba `version` no `pubspec.yaml` (ex.: `0.2.0+2` → `0.2.1+3`). O número depois do `+` precisa crescer a cada APK distribuído.
+2. Na pasta `apps/mobile`:
+
+   ```bash
+   flutter build apk --release --split-per-abi --dart-define-from-file=env/prod.json
+   ```
+
+3. Saem em `build/app/outputs/flutter-apk/`:
+   - `app-arm64-v8a-release.apk`: **o que serve para quase todo celular atual**;
+   - `app-armeabi-v7a-release.apk`: celulares antigos de 32 bits;
+   - `app-x86_64-release.apk`: emulador.
+
+   O Android recebe o build somado a 1000 × arquitetura (ex.: 2002 no arm64); em Mais → Sobre aparece só o build do pubspec.
+
+**Instalar no celular:** envie o `app-arm64-v8a-release.apk` (Drive, cabo USB, mensagem para si mesmo), abra no
+celular e permita "instalar apps desta fonte". Se já houver uma versão de **debug** instalada, desinstale-a antes:
+a assinatura é outra e o Android não instala por cima. Com o cabo: `adb install -r app-arm64-v8a-release.apk`.
+
+**Conferir a assinatura:** `apksigner verify --print-certs app-arm64-v8a-release.apk` (em `Android/sdk/build-tools/<versão>/`).
+A impressão digital SHA-256 do certificado precisa ser a mesma em todas as versões.
+
 ## Configuração por `--dart-define`
 
 | Chave | Padrão | Para quê |
@@ -151,5 +196,5 @@ O tema usa Nunito Sans via `google_fonts`, que baixa a fonte na primeira execuç
 ## Riscos conhecidos
 
 - As dependências usam faixas de versão. Se o `pub get` escolher uma versão com mudança de API, fixe a versão anterior no `pubspec.yaml` e envie o erro.
-- `applicationId` `br.app.laco` é provisório; o release está assinado com a chave de debug só para facilitar testes.
+- `applicationId` `br.app.laco` é provisório. Trocar depois de instalado exige desinstalar o app (outro identificador = outro app).
 - Os logos são provisórios (mesmos de `packages/brand/logo`).
