@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
 
@@ -18,8 +18,8 @@ class LacoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: color ?? LacoColors.superficie,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: borderColor ?? LacoColors.borda)),
+      color: color ?? context.laco.superficie,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: borderColor ?? context.laco.borda)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
     );
@@ -54,7 +54,7 @@ class AmountText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = outflow ? LacoColors.despesa : LacoColors.receita;
+    final color = outflow ? context.laco.despesa : context.laco.receita;
     final text = '${signed ? (outflow ? '− ' : '+ ') : ''}${Money.format(amount)}';
     return Text(text, style: (style ?? const TextStyle(fontWeight: FontWeight.w700)).copyWith(color: color, fontFeatures: const [FontFeature.tabularFigures()]));
   }
@@ -75,12 +75,12 @@ class EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(radius: 32, backgroundColor: LacoColors.verdeClaro, child: Icon(icon, color: LacoColors.verde, size: 30)),
+              CircleAvatar(radius: 32, backgroundColor: context.laco.enfaseSuave, child: Icon(icon, color: context.laco.enfase, size: 30)),
               const SizedBox(height: 16),
               Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
               if (message != null) ...[
                 const SizedBox(height: 6),
-                Text(message!, textAlign: TextAlign.center, style: const TextStyle(color: LacoColors.apoio)),
+                Text(message!, textAlign: TextAlign.center, style: TextStyle(color: context.laco.apoio)),
               ],
               if (action != null) ...[const SizedBox(height: 16), FilledButton(onPressed: onAction, child: Text(action!))],
             ],
@@ -131,12 +131,12 @@ class LimitBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = pct >= 100 ? LacoColors.despesa : pct >= warnAt ? LacoColors.dourado : LacoColors.receita;
+    final color = pct >= 100 ? context.laco.despesa : pct >= warnAt ? context.laco.alerta : context.laco.receita;
     return Semantics(
       label: '${pct.round()}% do combinado',
       child: ClipRRect(
         borderRadius: BorderRadius.circular(99),
-        child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1).toDouble(), minHeight: 8, color: color, backgroundColor: LacoColors.areia),
+        child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1).toDouble(), minHeight: 8, color: color, backgroundColor: context.laco.areia),
       ),
     );
   }
@@ -152,11 +152,11 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      PillTone.good => (LacoColors.verdeClaro, LacoColors.receita),
-      PillTone.warn => (LacoColors.douradoClaro, LacoColors.douradoTexto),
-      PillTone.bad => (LacoColors.despesaClaro, LacoColors.despesa),
-      PillTone.info => (LacoColors.verdeClaro, LacoColors.verde),
-      PillTone.neutral => (LacoColors.areia, LacoColors.apoio),
+      PillTone.good => (context.laco.enfaseSuave, context.laco.receita),
+      PillTone.warn => (context.laco.alertaClaro, context.laco.alertaTexto),
+      PillTone.bad => (context.laco.despesaClaro, context.laco.despesa),
+      PillTone.info => (context.laco.enfaseSuave, context.laco.enfase),
+      PillTone.neutral => (context.laco.areia, context.laco.apoio),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -195,7 +195,7 @@ class MonthSelector extends StatelessWidget {
 void showSnack(BuildContext context, String message, {bool error = false}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message), backgroundColor: error ? LacoColors.despesa : LacoColors.tinta));
+    ..showSnackBar(SnackBar(content: Text(message), backgroundColor: error ? context.laco.despesa : context.laco.tinta));
 }
 
 /// Lista para escolher um item numa folha inferior, com busca opcional.
@@ -213,7 +213,7 @@ Future<T?> showPickerSheet<T>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: LacoColors.fundo,
+    backgroundColor: context.laco.fundo,
     builder: (ctx) => _PickerSheet<T>(title: title, items: items, label: label, subtitle: subtitle, leading: leading, indented: indented, searchable: searchable),
   );
 }
@@ -250,7 +250,7 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TextField(
                 autofocus: false,
-                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Buscar', filled: true, fillColor: LacoColors.superficie, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none)),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Buscar', filled: true, fillColor: context.laco.superficie, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none)),
                 onChanged: (v) => setState(() => _q = v),
               ),
             ),

@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
+import '../app_info.dart';
 import '../config.dart';
 import 'alerts_poller.dart';
 
@@ -37,7 +38,7 @@ abstract final class PushService {
       final messaging = FirebaseMessaging.instance;
       Future<void> register(String? token) async {
         if (token == null) return;
-        await api.post<dynamic>('/me/devices', body: {'fcmToken': token, 'platform': 'ANDROID', 'appVersion': '0.1.0'});
+        await api.post<dynamic>('/me/devices', body: {'fcmToken': token, 'platform': 'ANDROID', 'appVersion': AppInfo.label});
       }
 
       await register(await messaging.getToken());

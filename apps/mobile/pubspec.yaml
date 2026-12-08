@@ -1,7 +1,7 @@
 name: laco
 description: "Laço — finanças da família, em harmonia. App Android."
 publish_to: "none"
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -48,6 +48,9 @@ dependencies:
   firebase_messaging: ">=15.0.0 <17.0.0"
   workmanager: ">=0.6.0 <1.0.0"
   app_links: ">=6.0.0 <7.0.0"
+
+  # Versão do app (tela Sobre e registro do aparelho para push)
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
   flutter_test:

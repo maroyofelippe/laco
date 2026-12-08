@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/remote_cache.dart';
 import '../../core/providers.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
 import '../../shared/widgets/common.dart';
@@ -24,7 +24,7 @@ class LimitsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(_limitsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Limites combinados'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: const Text('Limites combinados'), backgroundColor: context.laco.fundo),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(_limitsProvider),
         child: AsyncBody<List<Map<String, dynamic>>>(
@@ -35,8 +35,8 @@ class LimitsScreen extends ConsumerWidget {
             if (active.isEmpty) {
               return ListView(children: const [SizedBox(height: 60), EmptyState(icon: Icons.flag_outlined, title: 'Nenhum limite combinado', message: 'Quem administra a família pode combinar limites no painel web. Avisamos aqui quando estiver chegando perto.')]);
             }
-            return ListView(padding: const EdgeInsets.all(16), children: [
-              const Text('Avisamos uma vez em cada faixa: quando estiver perto e se passar do combinado.', style: TextStyle(color: LacoColors.apoio)),
+            return ListView(padding: AppTheme.page(context), children: [
+              Text('Avisamos uma vez em cada faixa: quando estiver perto e se passar do combinado.', style: TextStyle(color: context.laco.apoio)),
               const SizedBox(height: 12),
               for (final l in active)
                 Padding(
@@ -47,7 +47,7 @@ class LimitsScreen extends ConsumerWidget {
                         Expanded(child: Text('${l['name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
                         StatusPill(limitStatusLabels['${l['status']}'] ?? '', tone: toneForLimit('${l['status']}')),
                       ]),
-                      Text('${_scope[l['scopeType']]} · ${_period[l['period']]} · avisos em ${(l['thresholds'] as List).join('% e ')}%', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+                      Text('${_scope[l['scopeType']]} · ${_period[l['period']]} · avisos em ${(l['thresholds'] as List).join('% e ')}%', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
                       const SizedBox(height: 12),
                       LimitBar(pct: (l['consumedPct'] as num?) ?? 0, warnAt: (l['thresholds'] as List).cast<num>().reduce((a, b) => a < b ? a : b)),
                       const SizedBox(height: 6),
@@ -56,7 +56,7 @@ class LimitsScreen extends ConsumerWidget {
                         Text('${l['consumedPct']}%', style: const TextStyle(fontWeight: FontWeight.w800)),
                       ]),
                       if (l['currentPeriod'] is Map)
-                        Text('Período: ${Dates.format('${(l['currentPeriod'] as Map)['start']}')} a ${Dates.format('${(l['currentPeriod'] as Map)['end']}')}', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+                        Text('Período: ${Dates.format('${(l['currentPeriod'] as Map)['start']}')} a ${Dates.format('${(l['currentPeriod'] as Map)['end']}')}', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
                     ]),
                   ),
                 ),

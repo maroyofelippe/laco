@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ no modo noturno: tela de abertura nativa em Preto Ameixa, símbolo em lilás e neon -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/laco_fundo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_simbolo</item>
+        <item name="android:statusBarColor">@color/laco_fundo</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/laco_fundo</item>
+    </style>
+</resources>

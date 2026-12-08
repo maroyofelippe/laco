@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../theme/laco_tokens.dart';
+import '../theme/app_theme.dart';
 
 /// Notificações locais do Laço (canal "Limites combinados").
 abstract final class NotificationService {
@@ -32,7 +33,7 @@ abstract final class NotificationService {
       id,
       title,
       body,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -40,7 +41,8 @@ abstract final class NotificationService {
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
           icon: 'ic_notification',
-          color: LacoColors.verde,
+          // Fora de uma tela não há tema: usa a cor da marca (berinjela), que funciona na bandeja clara e escura
+          color: LacoPalette.claro.enfase,
         ),
       ),
       payload: payload,
@@ -59,7 +61,7 @@ abstract final class NotificationService {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.notifications_active_outlined, color: LacoColors.verde),
+        icon: Icon(Icons.notifications_active_outlined, color: context.laco.enfase),
         title: const Text('Receber avisos de limites?'),
         content: const Text(
           'Avisamos quando um limite combinado pela família estiver chegando perto ou passar do valor. '

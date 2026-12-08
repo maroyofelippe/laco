@@ -7,7 +7,6 @@ import '../../core/data/models.dart';
 import '../../core/data/transactions_repository.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/laco_tokens.dart';
 import '../../core/util/color.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
@@ -201,7 +200,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final transferLocked = _editing?.isTransfer ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Editar lançamento' : 'Novo lançamento'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: Text(_isEdit ? 'Editar lançamento' : 'Novo lançamento'), backgroundColor: context.laco.fundo),
       body: lk == null
           ? const Center(child: CircularProgressIndicator())
           : lk.isEmpty
@@ -209,7 +208,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               : Form(
                   key: _form,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: AppTheme.page(context),
                     children: [
                       if (!_isEdit)
                         SegmentedButton<String>(
@@ -229,7 +228,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                         controller: _amount,
                         enabled: !transferLocked,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _type == 'INCOME' ? LacoColors.receita : LacoColors.despesa),
+                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _type == 'INCOME' ? context.laco.receita : context.laco.despesa),
                         decoration: AppTheme.input(_installments ? 'Valor total da compra' : 'Valor', prefix: const Padding(padding: EdgeInsets.all(14), child: Text(r'R$', style: TextStyle(fontWeight: FontWeight.w700)))),
                         validator: (v) => Money.parseInput(v ?? '') == null ? 'Informe um valor maior que zero' : null,
                       ),
@@ -328,7 +327,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                           ),
                       ],
                       if (transferLocked)
-                        const Padding(padding: EdgeInsets.only(top: 12), child: Text('Em transferências e pagamentos de fatura dá para mudar só a descrição.', style: TextStyle(color: LacoColors.apoio))),
+                        Padding(padding: const EdgeInsets.only(top: 12), child: Text('Em transferências e pagamentos de fatura dá para mudar só a descrição.', style: TextStyle(color: context.laco.apoio))),
                       const SizedBox(height: 24),
                       FilledButton(onPressed: _saving ? null : () => _save(lk), child: Text(_saving ? 'Salvando...' : 'Salvar')),
                     ],
@@ -350,18 +349,22 @@ class _FieldTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: LacoCard(
-          onTap: onTap,
+          // Tira o foco do campo de texto antes de abrir o seletor: senão o teclado volta ao fechar a folha
+          onTap: onTap == null ? null : () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            onTap!();
+          },
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(children: [
-            Icon(icon, color: color ?? LacoColors.verde),
+            Icon(icon, color: color ?? context.laco.enfase),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+                Text(label, style: TextStyle(fontSize: 12, color: context.laco.apoio)),
                 Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               ]),
             ),
-            if (onTap != null) const Icon(Icons.chevron_right, color: LacoColors.apoio),
+            if (onTap != null) Icon(Icons.chevron_right, color: context.laco.apoio),
           ]),
         ),
       );

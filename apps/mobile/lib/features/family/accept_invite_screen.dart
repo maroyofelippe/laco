@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/providers.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/brand.dart';
 
 class AcceptInviteScreen extends ConsumerStatefulWidget {
@@ -55,14 +55,14 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
               if (_familyName != null) ...[
                 Text('Bem-vindo(a) à $_familyName!', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 8),
-                const Text('Agora vocês organizam o dinheiro da família juntos.', textAlign: TextAlign.center, style: TextStyle(color: LacoColors.apoio)),
+                Text('Agora vocês organizam o dinheiro da família juntos.', textAlign: TextAlign.center, style: TextStyle(color: context.laco.apoio)),
                 const SizedBox(height: 24),
                 FilledButton(onPressed: () => context.go('/inicio'), child: const Text('Ver o mês da família')),
               ],
               if (_error != null) ...[
                 Text('Não foi possível aceitar o convite', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: LacoColors.apoio)),
+                Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: context.laco.apoio)),
                 const SizedBox(height: 24),
                 FilledButton(onPressed: _accept, child: const Text('Tentar de novo')),
                 TextButton(onPressed: () => context.go('/familias'), child: const Text('Voltar')),

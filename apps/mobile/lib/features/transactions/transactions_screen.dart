@@ -6,7 +6,7 @@ import '../../core/data/lookups_repository.dart';
 import '../../core/data/models.dart';
 import '../../core/data/transactions_repository.dart';
 import '../../core/providers.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/color.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
@@ -28,12 +28,12 @@ class TransactionsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lançamentos'),
-        backgroundColor: LacoColors.fundo,
+        backgroundColor: context.laco.fundo,
         actions: [
           IconButton(
             tooltip: 'Filtros',
             onPressed: () => _openFilters(context, ref, lk),
-            icon: Badge(isLabelVisible: filter.hasExtraFilters && filter.query.isEmpty, smallSize: 8, backgroundColor: LacoColors.dourado, child: const Icon(Icons.tune)),
+            icon: Badge(isLabelVisible: filter.hasExtraFilters && filter.query.isEmpty, smallSize: 8, backgroundColor: context.laco.acento, child: const Icon(Icons.tune)),
           ),
         ],
       ),
@@ -50,10 +50,10 @@ class TransactionsScreen extends ConsumerWidget {
               prefixIcon: const Icon(Icons.search),
               hintText: 'Buscar por descrição, categoria ou conta',
               filled: true,
-              fillColor: LacoColors.superficie,
+              fillColor: context.laco.superficie,
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: LacoColors.borda)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: LacoColors.borda)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.laco.borda)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.laco.borda)),
             ),
           ),
         ),
@@ -82,7 +82,7 @@ class TransactionsScreen extends ConsumerWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: LacoColors.fundo,
+      backgroundColor: context.laco.fundo,
       builder: (_) => _FilterSheet(initial: ref.read(txnFilterProvider), lk: lk),
     );
     if (result != null) ref.read(txnFilterProvider.notifier).set(result);
@@ -109,7 +109,7 @@ class _ActiveFilters extends ConsumerWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          for (final l in labels) Padding(padding: const EdgeInsets.only(right: 6), child: Chip(label: Text(l), backgroundColor: LacoColors.verdeClaro, side: BorderSide.none)),
+          for (final l in labels) Padding(padding: const EdgeInsets.only(right: 6), child: Chip(label: Text(l), backgroundColor: context.laco.enfaseSuave, side: BorderSide.none)),
           ActionChip(label: const Text('Limpar'), onPressed: () => ref.read(txnFilterProvider.notifier).clearExtras()),
         ],
       ),
@@ -138,14 +138,14 @@ class _GroupedList extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: Row(children: [
-              Expanded(child: Text('Entrou ${Money.formatCents(income)}', style: const TextStyle(color: LacoColors.receita, fontWeight: FontWeight.w700))),
-              Text('Saiu ${Money.formatCents(expense)}', style: const TextStyle(color: LacoColors.despesa, fontWeight: FontWeight.w700)),
+              Expanded(child: Text('Entrou ${Money.formatCents(income)}', style: TextStyle(color: context.laco.receita, fontWeight: FontWeight.w700))),
+              Text('Saiu ${Money.formatCents(expense)}', style: TextStyle(color: context.laco.despesa, fontWeight: FontWeight.w700)),
             ]),
           );
         }
         final day = days[i - 1];
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 6), child: Text(Dates.weekday(day), style: const TextStyle(color: LacoColors.apoio, fontWeight: FontWeight.w700, fontSize: 13))),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 6), child: Text(Dates.weekday(day), style: TextStyle(color: context.laco.apoio, fontWeight: FontWeight.w700, fontSize: 13))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: LacoCard(
@@ -177,11 +177,11 @@ class TxnTile extends StatelessWidget {
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
         if (t.syncError != null)
-          const Text('Não enviado: toque para ver', style: TextStyle(color: LacoColors.despesa, fontSize: 12, fontWeight: FontWeight.w700))
+          Text('Não enviado: toque para ver', style: TextStyle(color: context.laco.despesa, fontSize: 12, fontWeight: FontWeight.w700))
         else if (t.pending)
-          const Text('Aguardando envio', style: TextStyle(color: LacoColors.douradoTexto, fontSize: 12, fontWeight: FontWeight.w700))
+          Text('Aguardando envio', style: TextStyle(color: context.laco.alertaTexto, fontSize: 12, fontWeight: FontWeight.w700))
         else if (t.occurredOn.compareTo(Dates.today()) > 0)
-          const Text('Agendado', style: TextStyle(color: LacoColors.apoio, fontSize: 12)),
+          Text('Agendado', style: TextStyle(color: context.laco.apoio, fontSize: 12)),
       ]),
       trailing: AmountText(t.amount, outflow: t.isOutflow, signed: true),
     );
@@ -204,8 +204,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   Widget build(BuildContext context) {
     final lk = widget.lk;
     Widget row(String label, String value, VoidCallback onTap, VoidCallback? onClear) => ListTile(
-          title: Text(label, style: const TextStyle(color: LacoColors.apoio, fontSize: 13)),
-          subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w700, color: LacoColors.tinta, fontSize: 15)),
+          title: Text(label, style: TextStyle(color: context.laco.apoio, fontSize: 13)),
+          subtitle: Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: context.laco.tinta, fontSize: 15)),
           trailing: onClear == null ? const Icon(Icons.chevron_right) : IconButton(onPressed: onClear, icon: const Icon(Icons.close)),
           onTap: onTap,
         );

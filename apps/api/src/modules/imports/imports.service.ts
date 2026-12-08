@@ -81,11 +81,11 @@ export class ImportsService {
     const fileId = newId();
     const batchId = newId();
     const key = `families/${ctx.familyId}/statements/${fileId}.pdf`;
-    await this.storage.put(key, input.buffer);
+    const bucket = await this.storage.put(key, input.buffer);
     await this.db.transaction().execute(async (trx) => {
       await trx
         .insertInto('files')
-        .values({ id: fileId, family_id: ctx.familyId, kind: 'STATEMENT_PDF', storage_bucket: this.storage.bucket, storage_key: key, original_name: input.originalName.slice(0, 255), mime_type: 'application/pdf', size_bytes: input.buffer.length, sha256: hash, status: 'STORED', uploaded_by: ctx.userId, retention_until: addDays(today(), 90) })
+        .values({ id: fileId, family_id: ctx.familyId, kind: 'STATEMENT_PDF', storage_bucket: bucket, storage_key: key, original_name: input.originalName.slice(0, 255), mime_type: 'application/pdf', size_bytes: input.buffer.length, sha256: hash, status: 'STORED', uploaded_by: ctx.userId, retention_until: addDays(today(), 90) })
         .execute();
       await trx
         .insertInto('import_batches')

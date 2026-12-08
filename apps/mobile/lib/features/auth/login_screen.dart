@@ -1,12 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/theme_mode.dart';
 import '../../shared/widgets/brand.dart';
+import 'splash_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -20,6 +22,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _slow = false;
+  Timer? _slowTimer;
   bool _hide = true;
   String? _error;
 
@@ -27,6 +31,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _slowTimer?.cancel();
     super.dispose();
   }
 
@@ -34,14 +39,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
+      _slow = false;
       _error = null;
+    });
+    _slowTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _slow = true);
     });
     try {
       await ref.read(sessionProvider.notifier).login(_email.text, _password.text);
     } on ApiException catch (e) {
       setState(() => _error = e.userMessage);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _slowTimer?.cancel();
+      if (mounted) setState(() => _busy = _slow = false);
     }
   }
 
@@ -49,7 +59,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Center(
+        child: Stack(children: [
+          Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
@@ -63,14 +74,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 16),
                     Text('Finanças da família, em harmonia.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 8),
-                    const Text('Entre para acompanhar o mês da família.', textAlign: TextAlign.center, style: TextStyle(color: LacoColors.apoio)),
+                    Text('Entre para acompanhar o mês da família.', textAlign: TextAlign.center, style: TextStyle(color: context.laco.apoio)),
                     const SizedBox(height: 32),
                     if (_error != null)
                       Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: LacoColors.despesaClaro, borderRadius: BorderRadius.circular(10)),
-                        child: Text(_error!, style: const TextStyle(color: LacoColors.despesa)),
+                        decoration: BoxDecoration(color: context.laco.despesaClaro, borderRadius: BorderRadius.circular(10)),
+                        child: Text(_error!, style: TextStyle(color: context.laco.despesa)),
                       ),
                     TextFormField(
                       controller: _email,
@@ -78,7 +89,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       autofillHints: const [AutofillHints.username, AutofillHints.email],
                       textInputAction: TextInputAction.next,
                       decoration: AppTheme.input('E-mail', prefix: const Icon(Icons.mail_outline)),
-                      validator: (v) => v == null || !v.contains('@') ? 'Informe seu e-mail' : null,
+                      validator: (v) {
+                        final email = v?.trim() ?? '';
+                        if (email.isEmpty) return 'Informe seu e-mail';
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return 'Confira o e-mail: algo como nome@exemplo.com';
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -96,16 +112,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: _busy ? null : _submit,
-                      child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: LacoColors.fundo)) : const Text('Entrar'),
+                      child: _busy ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.laco.sobreAcento)) : const Text('Entrar'),
                     ),
+                    if (_busy && _slow) const Padding(padding: EdgeInsets.only(top: 16), child: SlowServerHint()),
                     const SizedBox(height: 12),
-                    TextButton(onPressed: () => context.go('/cadastro'), child: const Text('Ainda não tem conta? Criar conta')),
+                    // Contas são criadas pelo administrador no painel web, com link de ativação
+                    Text('Ainda não tem acesso? Peça a quem administra a família para criar sua conta.',
+                        textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: context.laco.apoio)),
                   ],
                 ),
               ),
             ),
           ),
         ),
+          // Botão de tema no canto superior direito, como nas outras telas e no painel web
+          const Positioned(top: 4, right: 4, child: ThemeToggleButton()),
+        ]),
       ),
     );
   }

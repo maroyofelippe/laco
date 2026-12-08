@@ -2,42 +2,75 @@ import { Injectable } from '@nestjs/common';
 import { createReadStream, existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
-import type { Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { config } from '../config';
+import { InjectDb, type Db } from '../db/database';
+
+export type StorageBucket = 'local' | 'db';
 
 /**
- * Armazenamento de arquivos. Nesta fase grava em disco local (STORAGE_DIR), fora da pasta
- * pública e sem servir arquivos diretamente: todo download passa pela API com autorização.
- * A interface (put/read/remove por chave) é a mesma que um adaptador S3/MinIO implementará.
+ * Armazenamento de arquivos, sem servir nada diretamente: todo download passa pela API com autorização.
+ *
+ * Dois destinos (STORAGE_DRIVER, ver config.ts):
+ * - 'db'    → tabela file_blobs no PostgreSQL (produção: o disco do Render é apagado a cada deploy);
+ * - 'local' → pasta STORAGE_DIR (desenvolvimento e testes).
+ *
+ * Arquivos NOVOS vão para o destino configurado (`bucket`, gravado em files.storage_bucket).
+ * Leitura e remoção usam o bucket gravado em cada arquivo, então trocar de destino não quebra os antigos.
  */
 @Injectable()
 export class StorageService {
-  readonly bucket = 'local';
+  readonly bucket: StorageBucket = config.storageDriver;
   private readonly root = resolve(config.storageDir);
 
+  constructor(@InjectDb() private readonly db: Db) {}
+
+  private checkKey(key: string) {
+    if (!/^[a-z0-9/_.-]+$/i.test(key) || key.includes('..') || key.length > 512) throw new Error('Chave de arquivo inválida');
+  }
+
   private path(key: string) {
-    if (!/^[a-z0-9/_.-]+$/i.test(key) || key.includes('..')) throw new Error('Chave de arquivo inválida');
+    this.checkKey(key);
     const p = resolve(join(this.root, key));
     if (!p.startsWith(this.root + sep)) throw new Error('Chave fora do diretório de armazenamento');
     return p;
   }
 
-  async put(key: string, data: Buffer) {
+  /** Grava no destino configurado e devolve o bucket a registrar em files.storage_bucket. */
+  async put(key: string, data: Buffer): Promise<StorageBucket> {
+    if (this.bucket === 'db') {
+      this.checkKey(key);
+      await this.db
+        .insertInto('file_blobs')
+        .values({ storage_key: key, data })
+        .onConflict((oc) => oc.column('storage_key').doUpdateSet({ data }))
+        .execute();
+    } else {
+      const p = this.path(key);
+      await mkdir(dirname(p), { recursive: true, mode: 0o700 });
+      await writeFile(p, data, { mode: 0o600 });
+    }
+    return this.bucket;
+  }
+
+  /** Conteúdo do arquivo, ou null se não existir mais (ex.: arquivo em disco perdido num redeploy). */
+  async read(bucket: string, key: string): Promise<Readable | null> {
+    if (bucket === 'db') {
+      this.checkKey(key);
+      const row = await this.db.selectFrom('file_blobs').select('data').where('storage_key', '=', key).executeTakeFirst();
+      return row ? Readable.from([row.data]) : null;
+    }
     const p = this.path(key);
-    await mkdir(dirname(p), { recursive: true, mode: 0o700 });
-    await writeFile(p, data, { mode: 0o600 });
+    return existsSync(p) ? createReadStream(p) : null;
   }
 
-  read(key: string): Readable {
-    return createReadStream(this.path(key));
-  }
-
-  exists(key: string) {
-    return existsSync(this.path(key));
-  }
-
-  async remove(key: string) {
-    await rm(this.path(key), { force: true });
+  async remove(bucket: string, key: string) {
+    if (bucket === 'db') {
+      this.checkKey(key);
+      await this.db.deleteFrom('file_blobs').where('storage_key', '=', key).execute();
+    } else {
+      await rm(this.path(key), { force: true });
+    }
   }
 }
 

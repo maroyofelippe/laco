@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Abertura antes do Android 12: fundo do tema com o símbolo no centro -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/laco_fundo" />
+    <item android:drawable="@drawable/splash_simbolo" android:width="144dp" android:height="144dp" android:gravity="center" />
 </layer-list>

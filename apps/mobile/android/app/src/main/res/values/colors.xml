@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="laco_verde">#174B43</color>
-    <color name="laco_dourado">#E5A94D</color>
-    <color name="laco_fundo">#F7F5EF</color>
+    <!-- Cores do tema (claro). A versão escura está em values-night/colors.xml. Fonte: packages/brand/tokens.json -->
+    <color name="laco_fundo">#F2ECE1</color>   <!-- Lona de Algodão -->
+    <color name="laco_enfase">#4A1E3F</color>  <!-- Tinta Berinjela -->
+    <color name="laco_acento">#F7873A</color>  <!-- Laranja Papaia -->
+
+    <!-- Fixas (não mudam com o modo noturno): ícone do app e cor da notificação -->
+    <color name="laco_icone_fundo">#F2ECE1</color>
+    <color name="laco_icone_enfase">#4A1E3F</color>
+    <color name="laco_icone_acento">#F7873A</color>
+    <color name="laco_notificacao">#4A1E3F</color>
 </resources>

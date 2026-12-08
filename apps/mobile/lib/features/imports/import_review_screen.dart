@@ -7,7 +7,6 @@ import '../../core/data/lookups_repository.dart';
 import '../../core/data/remote_cache.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/laco_tokens.dart';
 import '../../core/util/color.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
@@ -104,7 +103,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.check_circle_outline, color: LacoColors.receita, size: 40),
+          icon: Icon(Icons.check_circle_outline, color: context.laco.receita, size: 40),
           title: Text('${r['created']} lançamento(s) importado(s)'),
           content: Text([
             if ((r['skipped'] as num? ?? 0) > 0) '${r['skipped']} item(ns) ficaram de fora.',
@@ -152,13 +151,13 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: LacoColors.fundo,
+      backgroundColor: context.laco.fundo,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Corrigir item', style: Theme.of(ctx).textTheme.titleLarge),
-            Text('No PDF: ${item.raw}', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+            Text('No PDF: ${item.raw}', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
             const SizedBox(height: 12),
             SegmentedButton<String>(
               segments: const [ButtonSegment(value: 'EXPENSE', label: Text('Despesa')), ButtonSegment(value: 'INCOME', label: Text('Receita'))],
@@ -225,7 +224,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Revisar importação'),
-        backgroundColor: LacoColors.fundo,
+        backgroundColor: context.laco.fundo,
         actions: [if (inReview) TextButton(onPressed: _cancel, child: const Text('Cancelar'))],
       ),
       bottomNavigationBar: inReview
@@ -233,7 +232,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  if (missing > 0) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('$missing item(ns) marcado(s) sem categoria', style: const TextStyle(color: LacoColors.douradoTexto, fontWeight: FontWeight.w700))),
+                  if (missing > 0) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('$missing item(ns) marcado(s) sem categoria', style: TextStyle(color: context.laco.alertaTexto, fontWeight: FontWeight.w700))),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
@@ -245,22 +244,22 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
               ),
             )
           : null,
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
+      body: ListView(padding: inReview ? const EdgeInsets.fromLTRB(16, 0, 16, 16) : AppTheme.page(context, 16, 0), children: [
         Text('${b['fileName']}', style: Theme.of(context).textTheme.titleMedium),
         if (stats['alreadyImportedAt'] != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: LacoCard(color: LacoColors.douradoClaro, borderColor: LacoColors.dourado, child: Text('Este arquivo já foi importado em ${Dates.dateTime('${stats['alreadyImportedAt']}')}. Itens repetidos vêm desmarcados.')),
+            child: LacoCard(color: context.laco.alertaClaro, borderColor: context.laco.alerta, child: Text('Este arquivo já foi importado em ${Dates.dateTime('${stats['alreadyImportedAt']}')}. Itens repetidos vêm desmarcados.')),
           ),
         if (!inReview)
           Padding(padding: const EdgeInsets.only(top: 8), child: StatusPill(b['status'] == 'CONFIRMED' ? 'Importação confirmada' : b['status'] == 'FAILED' ? '${b['failureReason']}' : 'Importação cancelada', tone: b['status'] == 'CONFIRMED' ? PillTone.good : PillTone.neutral)),
         const SizedBox(height: 8),
-        Text('${_items.length} item(ns) encontrados · ${stats['probableDuplicates'] ?? 0} possível(is) duplicata(s)', style: const TextStyle(color: LacoColors.apoio)),
+        Text('${_items.length} item(ns) encontrados · ${stats['probableDuplicates'] ?? 0} possível(is) duplicata(s)', style: TextStyle(color: context.laco.apoio)),
         if (inReview)
           Wrap(spacing: 6, children: [
             ActionChip(label: const Text('Marcar todos'), onPressed: () => setState(() { for (final i in _items) { i.accept = true; } })),
             ActionChip(label: const Text('Desmarcar todos'), onPressed: () => setState(() { for (final i in _items) { i.accept = false; } })),
-            FilterChip(label: const Text('Só sem categoria'), selected: _onlyMissing, onSelected: (v) => setState(() => _onlyMissing = v), selectedColor: LacoColors.verdeClaro),
+            FilterChip(label: const Text('Só sem categoria'), selected: _onlyMissing, onSelected: (v) => setState(() => _onlyMissing = v), selectedColor: context.laco.enfaseSuave),
             ActionChip(avatar: const Icon(Icons.sell_outlined, size: 16), label: const Text('Categoria p/ marcados'), onPressed: () => _applyCategoryToSelected(lk)),
           ]),
         const SizedBox(height: 8),
@@ -287,7 +286,7 @@ class _ItemTile extends StatelessWidget {
       child: LacoCard(
         onTap: enabled ? onEdit : null,
         padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
-        borderColor: item.accept && !item.ready ? LacoColors.dourado : null,
+        borderColor: item.accept && !item.ready ? context.laco.alerta : null,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Checkbox(value: item.accept, onChanged: enabled ? (v) => onToggle(v ?? false) : null),
           Expanded(
@@ -299,7 +298,7 @@ class _ItemTile extends StatelessWidget {
                   if (item.amount != null) AmountText(item.amount!, outflow: item.type == 'EXPENSE', signed: true),
                 ]),
                 const SizedBox(height: 2),
-                Text('${Dates.format(item.date)}${item.installment != null ? ' · parcela ${item.installment}' : ''}', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+                Text('${Dates.format(item.date)}${item.installment != null ? ' · parcela ${item.installment}' : ''}', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 4, children: [
                   cat == null
@@ -308,7 +307,7 @@ class _ItemTile extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           avatar: CircleAvatar(backgroundColor: hexColor(cat.color ?? lk.category(cat.parentId)?.color), radius: 5),
                           label: Text(lk.categoryPath(cat.id), style: const TextStyle(fontSize: 12)),
-                          backgroundColor: LacoColors.areia,
+                          backgroundColor: context.laco.areia,
                           side: BorderSide.none,
                         ),
                   if (dup != null) StatusPill(dup['level'] == 'PROBABLE' ? 'Possível duplicata' : 'Confira se já existe', tone: dup['level'] == 'PROBABLE' ? PillTone.bad : PillTone.warn),
@@ -317,7 +316,7 @@ class _ItemTile extends StatelessWidget {
                 if (dup != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('Parece com "${dup['description']}" em ${Dates.format('${dup['occurredOn']}')} (${Money.format('${dup['amount']}')})', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+                    child: Text('Parece com "${dup['description']}" em ${Dates.format('${dup['occurredOn']}')} (${Money.format('${dup['amount']}')})', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
                   ),
               ]),
             ),

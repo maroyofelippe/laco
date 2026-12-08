@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/sync/outbox.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/dates.dart';
 import '../../shared/widgets/common.dart';
 
@@ -56,7 +56,7 @@ class SyncScreen extends ConsumerWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Manter')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: LacoColors.despesa),
+            style: FilledButton.styleFrom(backgroundColor: context.laco.despesa),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Descartar'),
           ),
@@ -113,21 +113,21 @@ class SyncScreen extends ConsumerWidget {
     final info = ref.watch(_syncInfoProvider);
 
     final (IconData icon, Color color, String title, String message) = status.running
-        ? (Icons.sync, LacoColors.verde, 'Sincronizando…', 'Enviando e recebendo as novidades da família.')
+        ? (Icons.sync, context.laco.enfase, 'Sincronizando…', 'Enviando e recebendo as novidades da família.')
         : status.failed > 0
-            ? (Icons.sync_problem, LacoColors.despesa, 'Algumas alterações não foram aceitas', 'Veja abaixo o motivo de cada uma. Você pode tentar de novo ou descartar.')
+            ? (Icons.sync_problem, context.laco.despesa, 'Algumas alterações não foram aceitas', 'Veja abaixo o motivo de cada uma. Você pode tentar de novo ou descartar.')
             : status.offline
-                ? (Icons.cloud_off_outlined, LacoColors.douradoTexto, 'Sem conexão agora', 'Pode continuar lançando: tudo fica guardado aqui e é enviado quando a internet voltar.')
+                ? (Icons.cloud_off_outlined, context.laco.alertaTexto, 'Sem conexão agora', 'Pode continuar lançando: tudo fica guardado aqui e é enviado quando a internet voltar.')
                 : status.pending > 0
-                    ? (Icons.cloud_upload_outlined, LacoColors.douradoTexto, 'Aguardando envio', 'Há alterações guardadas neste celular que serão enviadas em instantes.')
-                    : (Icons.cloud_done_outlined, LacoColors.receita, 'Tudo em dia', 'Este celular está com as mesmas informações da conta da família.');
+                    ? (Icons.cloud_upload_outlined, context.laco.alertaTexto, 'Aguardando envio', 'Há alterações guardadas neste celular que serão enviadas em instantes.')
+                    : (Icons.cloud_done_outlined, context.laco.receita, 'Tudo em dia', 'Este celular está com as mesmas informações da conta da família.');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sincronização'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: const Text('Sincronização'), backgroundColor: context.laco.fundo),
       body: RefreshIndicator(
         onRefresh: () => _syncNow(context, ref),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: AppTheme.page(context, 16, 8),
           children: [
             LacoCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -137,11 +137,11 @@ class SyncScreen extends ConsumerWidget {
                   Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
                 ]),
                 const SizedBox(height: 10),
-                Text(message, style: const TextStyle(color: LacoColors.apoio)),
+                Text(message, style: TextStyle(color: context.laco.apoio)),
                 const SizedBox(height: 10),
                 Text(
                   'Última sincronização: ${info.valueOrNull?.lastSync == null ? 'ainda não houve' : Dates.dateTime(DateTime.parse(info.value!.lastSync!).toUtc().toIso8601String())}',
-                  style: const TextStyle(color: LacoColors.apoio, fontSize: 13),
+                  style: TextStyle(color: context.laco.apoio, fontSize: 13),
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
@@ -156,11 +156,11 @@ class SyncScreen extends ConsumerWidget {
               value: info,
               onRetry: () => ref.invalidate(_syncInfoProvider),
               builder: (d) => d.entries.isEmpty
-                  ? const LacoCard(
+                  ? LacoCard(
                       child: Row(children: [
-                        Icon(Icons.check_circle_outline, color: LacoColors.receita),
-                        SizedBox(width: 12),
-                        Expanded(child: Text('Nada esperando envio.')),
+                        Icon(Icons.check_circle_outline, color: context.laco.receita),
+                        const SizedBox(width: 12),
+                        const Expanded(child: Text('Nada esperando envio.')),
                       ]),
                     )
                   : Column(children: [
@@ -178,13 +178,13 @@ class SyncScreen extends ConsumerWidget {
             const SectionTitle('Avançado'),
             LacoCard(
               onTap: status.running ? null : () => _redownload(context, ref),
-              child: const Row(children: [
-                Icon(Icons.cloud_download_outlined, color: LacoColors.verde),
-                SizedBox(width: 12),
+              child: Row(children: [
+                Icon(Icons.cloud_download_outlined, color: context.laco.enfase),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Baixar tudo de novo', style: TextStyle(fontWeight: FontWeight.w700)),
-                    Text('Use se algo parecer diferente do que a família vê.', style: TextStyle(color: LacoColors.apoio)),
+                    const Text('Baixar tudo de novo', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text('Use se algo parecer diferente do que a família vê.', style: TextStyle(color: context.laco.apoio)),
                   ]),
                 ),
               ]),
@@ -215,7 +215,7 @@ class _EntryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final failed = entry.status == 'FAILED';
     return LacoCard(
-      borderColor: failed ? LacoColors.despesa.withValues(alpha: 0.4) : null,
+      borderColor: failed ? context.laco.despesa.withValues(alpha: 0.4) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(entry.label, style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -224,16 +224,16 @@ class _EntryCard extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${_kindLabels[entry.kind] ?? entry.kind} · ${Dates.dateTime(entry.createdAt.toUtc().toIso8601String())}',
-          style: const TextStyle(color: LacoColors.apoio, fontSize: 13),
+          style: TextStyle(color: context.laco.apoio, fontSize: 13),
         ),
         if (entry.lastError != null) ...[
           const SizedBox(height: 8),
-          Text(entry.lastError!, style: TextStyle(color: failed ? LacoColors.despesa : LacoColors.apoio)),
+          Text(entry.lastError!, style: TextStyle(color: failed ? context.laco.despesa : context.laco.apoio)),
         ],
         if (failed) ...[
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            TextButton(onPressed: onDiscard, style: TextButton.styleFrom(foregroundColor: LacoColors.despesa), child: const Text('Descartar')),
+            TextButton(onPressed: onDiscard, style: TextButton.styleFrom(foregroundColor: context.laco.despesa), child: const Text('Descartar')),
             const SizedBox(width: 8),
             OutlinedButton(onPressed: onRetry, child: const Text('Tentar de novo')),
           ]),

@@ -33,7 +33,14 @@ export const config = {
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',').map((s) => s.trim()),
   logLevel: process.env.LOG_LEVEL ?? 'info',
   /** Prefixo do campo `type` dos erros (RFC 9457). URN até o domínio oficial do Laço ser definido. */
-  /** Arquivos (extratos PDF, fotos de notas). Local nesta fase; mesma interface servirá para S3/MinIO. */
+  /**
+   * Onde guardar o conteúdo dos arquivos (extratos PDF, fotos de notas):
+   * - 'db'    → tabela file_blobs no PostgreSQL. Padrão em produção: no Render o disco é apagado a cada deploy.
+   * - 'local' → pasta STORAGE_DIR. Padrão em desenvolvimento e testes.
+   */
+  storageDriver: (process.env.STORAGE_DRIVER === 'db' || process.env.STORAGE_DRIVER === 'local'
+    ? process.env.STORAGE_DRIVER
+    : process.env.NODE_ENV === 'production' ? 'db' : 'local') as 'db' | 'local',
   storageDir: process.env.STORAGE_DIR || require('node:path').join(process.cwd(), 'storage'),
   problemTypeBase: process.env.PROBLEM_TYPE_BASE || 'urn:laco:erro:',
   /** Endereço público do painel web: base dos links de ativação de conta. Padrão: primeira origem do CORS. */

@@ -300,6 +300,12 @@ export interface CategoryRulesTable {
   updated_at: Ts;
 }
 
+export interface FileBlobsTable {
+  storage_key: string;
+  data: Buffer;
+  created_at: Generated<Ts>;
+}
+
 export interface FilesTable {
   id: string;
   family_id: string;
@@ -407,6 +413,7 @@ export interface Database {
   alert_receipts: AlertReceiptsTable;
   category_rules: CategoryRulesTable;
   files: FilesTable;
+  file_blobs: FileBlobsTable;
   import_batches: ImportBatchesTable;
   import_items: ImportItemsTable;
   transaction_attachments: TransactionAttachmentsTable;
