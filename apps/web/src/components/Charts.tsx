@@ -58,15 +58,33 @@ export function CategoryChart({ data }: { data: { name: string; amount: number; 
   );
 }
 
+/**
+ * Gastos por pessoa: nome inteiro em cima (quebra linha se for longo, nunca corta) e a barra logo abaixo.
+ * A barra mais longa é a de quem mais gastou; as demais são proporcionais a ela.
+ */
 export function MemberChart({ data }: { data: { name: string; expense: number }[] }) {
+  const max = Math.max(...data.map((d) => d.expense), 0);
+  const total = data.reduce((s, d) => s + d.expense, 0);
   return (
-    <ResponsiveContainer width="100%" height={Math.max(120, data.length * 44)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 96, left: 0, bottom: 0 }}>
-        <XAxis type="number" hide />
-        <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} fontSize={13} width={70} stroke={C.eixo} />
-        <Tooltip {...TIP} formatter={fmt} cursor={{ fill: C.cursor }} />
-        <Bar dataKey="expense" name="Gastos" fill={C.neutra} radius={[0, 4, 4, 0]} maxBarSize={22} label={{ position: 'right', formatter: (v: number) => brl.format(v), fontSize: 12, fill: C.eixo }} />
-      </BarChart>
-    </ResponsiveContainer>
+    <ul className="space-y-4">
+      {data.map((d) => {
+        const width = max > 0 ? Math.max((d.expense / max) * 100, d.expense > 0 ? 2 : 0) : 0;
+        const share = total > 0 ? Math.round((d.expense / total) * 100) : 0;
+        return (
+          <li key={d.name}>
+            <div className="mb-1.5 flex items-baseline justify-between gap-3">
+              <span className="min-w-0 break-words text-sm font-semibold text-tinta">{d.name}</span>
+              <span className="shrink-0 text-sm tabular text-tinta">
+                {brl.format(d.expense)}
+                <span className="ml-1.5 text-xs text-apoio">{share}%</span>
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-areia" aria-hidden="true">
+              <div className="h-full rounded-full" style={{ width: `${width}%`, background: C.neutra }} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
