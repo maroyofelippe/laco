@@ -349,7 +349,11 @@ class _FieldTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: LacoCard(
-          onTap: onTap,
+          // Tira o foco do campo de texto antes de abrir o seletor: senão o teclado volta ao fechar a folha
+          onTap: onTap == null ? null : () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            onTap!();
+          },
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(children: [
             Icon(icon, color: color ?? context.laco.enfase),

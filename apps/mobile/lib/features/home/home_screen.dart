@@ -178,7 +178,7 @@ class _Summary extends StatelessWidget {
       Row(children: [
         tile('Resultado do mês', result, color: result.startsWith('-') ? context.laco.despesa : context.laco.receita),
         const SizedBox(width: 10),
-        tile('Saldo nas contas', '${s['accountsBalance'] ?? '0.00'}', highlight: true, hint: 'Faturas abertas: ${Money.format('${s['openCardBills'] ?? '0.00'}')}'),
+        tile('Saldo previsto no fim do mês', '${s['accountsBalance'] ?? '0.00'}', highlight: true, hint: 'Faturas abertas: ${Money.format('${s['openCardBills'] ?? '0.00'}')}'),
       ]),
     ]);
   }

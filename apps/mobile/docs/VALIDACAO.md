@@ -48,14 +48,21 @@ Marque cada item. Se algo falhar, anote a tela, o que fez e o que apareceu.
 - ✅ Início, Lançamentos, Relatórios, Orçamento e Contas abrem com os últimos dados baixados.
 - ✅ O formulário de lançamento abre (categorias e contas ficam no aparelho).
 - ✅ Ao voltar a internet, o aviso some sozinho.
-- ⬜ Lançar uma despesa offline: fica como "aguardando envio" e, com internet, é enviada e aparece no painel web.
+- ✅ Lançar uma despesa offline: fica como "Aguardando envio"; ao voltar a internet é enviada sozinha (≈4 s) e os totais do servidor mudam.
 
 ## 6. Lançar e editar (grava dados na família)
 
-- ⬜ Nova despesa e nova receita (categoria obrigatória, conta, data, quem).
-- ⬜ Parcelado (ex.: 3×) gera as parcelas nos meses seguintes.
+> Testes de 08/12/2026 feitos na Família Royo com lançamentos "TESTE … - excluir", todos excluídos no fim
+> (despesas e saldo voltaram aos valores de antes).
+
+
+- ✅ Nova despesa: aparece na lista e os totais do Início (vindos do servidor) mudam no mesmo valor.
+- ⬜ Nova receita.
+- ✅ Parcelado 2×: parcela 1/2 no mês e 2/2 no mês seguinte como agendada.
 - ⬜ Repetir (ex.: por 11 meses) gera os lançamentos futuros como agendados.
-- ⬜ Editar e excluir um lançamento; em parcelas, escolher "só esta" ou "esta e as próximas".
+- ✅ Editar valor e descrição: detalhe e totais do servidor atualizados, fila vazia.
+- ✅ Excluir lançamento simples (pede confirmação) e parcelado ("Todas as parcelas" remove também a do mês seguinte).
+- ⬜ Excluir/editar parcela com "Só esta parcela" e "Esta e as próximas".
 - ⬜ Anexar foto ao lançamento e abrir o anexo depois. **Depois de um novo deploy no Render o anexo continua abrindo** (arquivos ficam no PostgreSQL desde a Fase 2).
 - ⬜ **Orçamento (administrador):** tocar numa categoria, definir valor, marcar "Despesa de todo mês" por N meses; conferir nos meses seguintes no app e no painel web. Campo vazio remove o orçamento. *Precisa de uma conta de administrador.*
 
@@ -69,13 +76,12 @@ Marque cada item. Se algo falhar, anote a tela, o que fez e o que apareceu.
 ## 8. Telas e acessibilidade
 
 - ✅ Botões do fim das telas (ex.: Salvar) ficam acima da barra de gestos do Android.
+- ✅ Ao escolher categoria, conta, data ou pessoa, o teclado não reabre ao voltar para o formulário.
 - ⬜ Fonte do sistema em tamanho grande: textos não cortam nos cartões do Início e dos Relatórios.
 - ⬜ Celular pequeno (≈5"): formulário de lançamento e orçamento rolam sem esconder o botão.
 - ⬜ Leitor de tela (TalkBack): botões de ícone anunciam o nome (Alertas, Mudar tema, Filtros).
 
-## Decisões em aberto
+## Decisões tomadas
 
-- **"Saldo nas contas" no Início × em Contas e cartões.** O Início mostra o saldo previsto no **fim do mês**
-  (inclui lançamentos agendados); Contas e cartões mostra o saldo de **hoje**. Com dois agendados em
-  dezembro a diferença foi de R$ 890,00. O painel web usa o mesmo cálculo do Início.
-  Opções: (a) mudar o rótulo do Início para "Saldo previsto no fim do mês"; (b) mostrar o saldo de hoje no Início.
+- **Saldo no Início:** o cartão passou a se chamar "Saldo previsto no fim do mês" (inclui agendados);
+  Contas e cartões continua mostrando o saldo de hoje. O painel web já indica a data ("em 31/12/2026").
