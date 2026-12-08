@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
 import '../../shared/widgets/common.dart';
@@ -17,7 +17,7 @@ class AccountsScreen extends ConsumerWidget {
     final cards = ref.watch(cardsProvider);
     const types = {'CHECKING': 'Conta corrente', 'SAVINGS': 'Poupança', 'CASH': 'Dinheiro'};
     return Scaffold(
-      appBar: AppBar(title: const Text('Contas e cartões'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: const Text('Contas e cartões'), backgroundColor: context.laco.fundo),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(accountsProvider);
@@ -31,12 +31,12 @@ class AccountsScreen extends ConsumerWidget {
               final total = list.fold<int>(0, (s, a) => s + Money.toCents('${a['balance'] ?? '0.00'}'));
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 LacoCard(
-                  color: LacoColors.verde,
-                  borderColor: LacoColors.verde,
+                  color: context.laco.destaque,
+                  borderColor: context.laco.destaque,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Saldo nas contas que você vê', style: TextStyle(color: LacoColors.dourado, fontWeight: FontWeight.w700, fontSize: 12)),
+                    Text('Saldo nas contas que você vê', style: TextStyle(color: context.laco.destaqueRotulo, fontWeight: FontWeight.w700, fontSize: 12)),
                     const SizedBox(height: 4),
-                    Text(Money.formatCents(total), style: const TextStyle(color: LacoColors.fundo, fontSize: 28, fontWeight: FontWeight.w800)),
+                    Text(Money.formatCents(total), style: TextStyle(color: context.laco.sobreDestaque, fontSize: 28, fontWeight: FontWeight.w800)),
                   ]),
                 ),
                 const SectionTitle('Contas'),
@@ -45,15 +45,15 @@ class AccountsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: LacoCard(
                       child: Row(children: [
-                        Icon(a['type'] == 'SAVINGS' ? Icons.savings_outlined : Icons.account_balance_outlined, color: LacoColors.verde),
+                        Icon(a['type'] == 'SAVINGS' ? Icons.savings_outlined : Icons.account_balance_outlined, color: context.laco.enfase),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('${a['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text('${types[a['type']] ?? a['type']}${a['visibility'] == 'RESTRICTED' ? ' · restrita' : ''}', style: const TextStyle(color: LacoColors.apoio, fontSize: 12)),
+                            Text('${types[a['type']] ?? a['type']}${a['visibility'] == 'RESTRICTED' ? ' · restrita' : ''}', style: TextStyle(color: context.laco.apoio, fontSize: 12)),
                           ]),
                         ),
-                        Text(Money.format('${a['balance'] ?? '0.00'}'), style: TextStyle(fontWeight: FontWeight.w800, color: '${a['balance']}'.startsWith('-') ? LacoColors.despesa : LacoColors.tinta)),
+                        Text(Money.format('${a['balance'] ?? '0.00'}'), style: TextStyle(fontWeight: FontWeight.w800, color: '${a['balance']}'.startsWith('-') ? context.laco.despesa : context.laco.tinta)),
                       ]),
                     ),
                   ),
@@ -65,7 +65,7 @@ class AccountsScreen extends ConsumerWidget {
             value: cards,
             onRetry: () => ref.invalidate(cardsProvider),
             builder: (list) => Column(children: [
-              if (list.isEmpty) const LacoCard(child: Text('Nenhum cartão visível para você.', style: TextStyle(color: LacoColors.apoio))),
+              if (list.isEmpty) LacoCard(child: Text('Nenhum cartão visível para você.', style: TextStyle(color: context.laco.apoio))),
               for (final c in list) _CardTile(card: c),
             ]),
           ),
@@ -91,15 +91,15 @@ class _CardTile extends StatelessWidget {
         onTap: () => context.push('/cartao/${card['id']}'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.credit_card, color: LacoColors.verde),
+            Icon(Icons.credit_card, color: context.laco.enfase),
             const SizedBox(width: 10),
             Expanded(child: Text('${card['name']}${card['last4'] != null ? ' · final ${card['last4']}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700))),
-            const Icon(Icons.chevron_right, color: LacoColors.apoio),
+            Icon(Icons.chevron_right, color: context.laco.apoio),
           ]),
           const SizedBox(height: 12),
           LimitBar(pct: pct, warnAt: 70),
           const SizedBox(height: 6),
-          Text('Usado ${Money.format('${card['usedLimit']}')} de ${Money.format('${card['creditLimit']}')} · livre ${Money.format('${card['availableLimit']}')}', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+          Text('Usado ${Money.format('${card['usedLimit']}')} de ${Money.format('${card['creditLimit']}')} · livre ${Money.format('${card['availableLimit']}')}', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
           const Divider(height: 24),
           Row(children: [
             Expanded(child: Text('Fatura de ${Dates.monthShort('${cur['referenceMonth']}')} · vence ${Dates.format('${cur['dueDate']}')}', style: const TextStyle(fontSize: 13))),

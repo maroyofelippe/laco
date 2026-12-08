@@ -13,6 +13,7 @@ import 'core/notifications/notification_service.dart';
 import 'core/notifications/push_service.dart';
 import 'core/providers.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode.dart';
 import 'features/alerts/alerts_providers.dart';
 import 'router.dart';
 
@@ -82,6 +83,8 @@ class _LacoAppState extends ConsumerState<LacoApp> {
       title: 'Laço',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],

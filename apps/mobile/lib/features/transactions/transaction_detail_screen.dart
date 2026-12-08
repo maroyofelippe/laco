@@ -7,7 +7,7 @@ import '../../core/config.dart';
 import '../../core/data/models.dart';
 import '../../core/data/remote_cache.dart';
 import '../../core/providers.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/color.dart';
 import '../../core/util/dates.dart';
 import '../../shared/widgets/common.dart';
@@ -35,7 +35,7 @@ class TransactionDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lançamento'),
-        backgroundColor: LacoColors.fundo,
+        backgroundColor: context.laco.fundo,
         actions: [
           if ((fam?.canWrite ?? false) && txn.valueOrNull != null) ...[
             IconButton(tooltip: 'Editar', onPressed: () => context.push('/lancamento/$id/editar'), icon: const Icon(Icons.edit_outlined)),
@@ -50,7 +50,7 @@ class TransactionDetailScreen extends ConsumerWidget {
           Widget row(String label, String value) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  SizedBox(width: 120, child: Text(label, style: const TextStyle(color: LacoColors.apoio))),
+                  SizedBox(width: 120, child: Text(label, style: TextStyle(color: context.laco.apoio))),
                   Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))),
                 ]),
               );
@@ -58,7 +58,7 @@ class TransactionDetailScreen extends ConsumerWidget {
             if (t.syncError != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: LacoCard(color: LacoColors.despesaClaro, borderColor: LacoColors.despesa, child: Text('Não foi enviado: ${t.syncError}', style: const TextStyle(color: LacoColors.despesa))),
+                child: LacoCard(color: context.laco.despesaClaro, borderColor: context.laco.despesa, child: Text('Não foi enviado: ${t.syncError}', style: TextStyle(color: context.laco.despesa))),
               )
             else if (t.pending)
               const Padding(padding: EdgeInsets.only(bottom: 12), child: StatusPill('Aguardando envio', tone: PillTone.warn)),

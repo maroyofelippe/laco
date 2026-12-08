@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cores do tema escuro (modo noturno do Android) -->
+    <color name="laco_fundo">#1D1320</color>   <!-- Preto Ameixa -->
+    <color name="laco_enfase">#CBB1EC</color>  <!-- Lilás Tatuagem -->
+    <color name="laco_acento">#39FF14</color>  <!-- Verde Neon -->
+</resources>

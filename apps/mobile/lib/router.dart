@@ -7,8 +7,8 @@ import 'core/providers.dart';
 import 'features/accounts/accounts_screen.dart';
 import 'features/accounts/statements_screen.dart';
 import 'features/alerts/alerts_screen.dart';
+import 'features/auth/change_password_screen.dart';
 import 'features/auth/login_screen.dart';
-import 'features/auth/register_screen.dart';
 import 'features/auth/splash_screen.dart';
 import 'features/budget/budget_screen.dart';
 import 'features/family/accept_invite_screen.dart';
@@ -45,7 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       if (!s.hasValue) return loc == '/abertura' ? null : '/abertura';
       final session = s.valueOrNull ?? const SessionState();
-      final public = loc == '/entrar' || loc == '/cadastro';
+      final public = loc == '/entrar';
       if (!session.loggedIn) {
         if (loc.startsWith('/convite/')) {
           // Guarda o convite e volta para ele depois do login
@@ -53,6 +53,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
         return public ? null : '/entrar';
       }
+      // Senha provisória: nada além da troca de senha até ela ser feita (a API recusa o resto)
+      if (session.user!.mustChangePassword) return loc == '/trocar-senha' ? null : '/trocar-senha';
+      if (loc == '/trocar-senha') return session.family == null ? '/familias' : '/inicio';
       final pending = ref.read(prefsProvider).getString('pendingInvite');
       if (pending != null && !loc.startsWith('/convite/')) {
         ref.read(prefsProvider).remove('pendingInvite');
@@ -65,7 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/abertura', builder: (_, __) => const SplashScreen()),
       GoRoute(path: '/entrar', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/cadastro', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/trocar-senha', builder: (_, __) => const ChangePasswordScreen()),
       GoRoute(path: '/familias', builder: (_, __) => const FamilySelectScreen()),
       GoRoute(path: '/convite/:token', builder: (_, s) => AcceptInviteScreen(token: s.pathParameters['token']!)),
       StatefulShellRoute.indexedStack(

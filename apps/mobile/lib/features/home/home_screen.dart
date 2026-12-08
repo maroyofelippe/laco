@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/notifications/notification_service.dart';
 import '../../core/providers.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/theme_mode.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
 import '../../shared/widgets/brand.dart';
@@ -58,7 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     onTap: () => context.push('/familias'),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Flexible(child: Text(fam?.name ?? '', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-                      const Icon(Icons.expand_more, color: LacoColors.apoio),
+                      Icon(Icons.expand_more, color: context.laco.apoio),
                     ]),
                   ),
                 ),
@@ -66,12 +67,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 IconButton(
                   tooltip: 'Alertas',
                   onPressed: () => context.push('/alertas'),
-                  icon: Badge(isLabelVisible: (alerts?.unread ?? 0) > 0, label: Text('${alerts?.unread ?? 0}'), backgroundColor: LacoColors.dourado, textColor: LacoColors.verde, child: const Icon(Icons.notifications_outlined)),
+                  icon: Badge(isLabelVisible: (alerts?.unread ?? 0) > 0, label: Text('${alerts?.unread ?? 0}'), backgroundColor: context.laco.acento, textColor: context.laco.sobreAcento, child: const Icon(Icons.notifications_outlined)),
                 ),
+                const ThemeToggleButton(),
               ]),
               const SizedBox(height: 16),
               Text('Como está o mês da família?', style: Theme.of(context).textTheme.headlineSmall),
-              Text(Dates.month(DateTime.now()), style: const TextStyle(color: LacoColors.apoio)),
+              Text(Dates.month(DateTime.now()), style: TextStyle(color: context.laco.apoio)),
               const SizedBox(height: 16),
               home.when(
                 loading: () => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
@@ -83,12 +85,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (_notifGranted == false) ...[
                 const SizedBox(height: 16),
                 LacoCard(
-                  color: LacoColors.douradoClaro,
-                  borderColor: LacoColors.dourado,
+                  color: context.laco.alertaClaro,
+                  borderColor: context.laco.alerta,
                   child: Row(children: [
-                    const Icon(Icons.notifications_active_outlined, color: LacoColors.douradoTexto),
+                    Icon(Icons.notifications_active_outlined, color: context.laco.alertaTexto),
                     const SizedBox(width: 12),
-                    const Expanded(child: Text('Quer saber quando um limite estiver chegando perto?', style: TextStyle(color: LacoColors.tinta))),
+                    Expanded(child: Text('Quer saber quando um limite estiver chegando perto?', style: TextStyle(color: context.laco.tinta))),
                     TextButton(
                       onPressed: () async {
                         final ok = await NotificationService.requestWithRationale(context);
@@ -104,10 +106,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 LacoCard(
                   onTap: () => context.push('/alertas'),
                   child: Row(children: [
-                    const Icon(Icons.flag_outlined, color: LacoColors.douradoTexto),
+                    Icon(Icons.flag_outlined, color: context.laco.alertaTexto),
                     const SizedBox(width: 12),
                     Expanded(child: Text('${alerts!.unread} alerta(s) para ver: ${alerts.active.first.limitName}${alerts.unread > 1 ? ' e outros' : ''}.')),
-                    const Icon(Icons.chevron_right, color: LacoColors.apoio),
+                    Icon(Icons.chevron_right, color: context.laco.apoio),
                   ]),
                 ),
               ],
@@ -138,7 +140,7 @@ class _SyncIndicator extends StatelessWidget {
         : status.offline
             ? (Icons.cloud_off_outlined, 'Sem conexão: ${status.pending} aguardando envio')
             : (Icons.cloud_upload_outlined, '${status.pending} aguardando envio');
-    return IconButton(tooltip: tip, onPressed: () => context.push('/sincronizacao'), icon: Icon(icon, color: status.failed > 0 ? LacoColors.despesa : LacoColors.apoio));
+    return IconButton(tooltip: tip, onPressed: () => context.push('/sincronizacao'), icon: Icon(icon, color: status.failed > 0 ? context.laco.despesa : context.laco.apoio));
   }
 }
 
@@ -152,29 +154,29 @@ class _Summary extends StatelessWidget {
     final result = '${s['result'] ?? '0.00'}';
     Widget tile(String label, String value, {Color? color, bool highlight = false, String? hint}) => Expanded(
           child: LacoCard(
-            color: highlight ? LacoColors.verde : null,
-            borderColor: highlight ? LacoColors.verde : null,
+            color: highlight ? context.laco.destaque : null,
+            borderColor: highlight ? context.laco.destaque : null,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: highlight ? LacoColors.dourado : LacoColors.apoio)),
+              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: highlight ? context.laco.destaqueRotulo : context.laco.apoio)),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(Money.format(value), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: highlight ? LacoColors.fundo : (color ?? LacoColors.tinta))),
+                child: Text(Money.format(value), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: highlight ? context.laco.sobreDestaque : (color ?? context.laco.tinta))),
               ),
-              if (hint != null) Text(hint, style: TextStyle(fontSize: 11, color: highlight ? LacoColors.verdeBorda : LacoColors.apoio)),
+              if (hint != null) Text(hint, style: TextStyle(fontSize: 11, color: highlight ? context.laco.sobreDestaqueApoio : context.laco.apoio)),
             ]),
           ),
         );
     return Column(children: [
       Row(children: [
-        tile('Receitas', '${s['income'] ?? '0.00'}', color: LacoColors.receita),
+        tile('Receitas', '${s['income'] ?? '0.00'}', color: context.laco.receita),
         const SizedBox(width: 10),
-        tile('Despesas', '${s['expense'] ?? '0.00'}', color: LacoColors.despesa),
+        tile('Despesas', '${s['expense'] ?? '0.00'}', color: context.laco.despesa),
       ]),
       const SizedBox(height: 10),
       Row(children: [
-        tile('Resultado do mês', result, color: result.startsWith('-') ? LacoColors.despesa : LacoColors.receita),
+        tile('Resultado do mês', result, color: result.startsWith('-') ? context.laco.despesa : context.laco.receita),
         const SizedBox(width: 10),
         tile('Saldo nas contas', '${s['accountsBalance'] ?? '0.00'}', highlight: true, hint: 'Faturas abertas: ${Money.format('${s['openCardBills'] ?? '0.00'}')}'),
       ]),
@@ -194,7 +196,7 @@ class _QuickActions extends StatelessWidget {
             onTap: () => context.push(route),
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
             child: Column(children: [
-              Icon(icon, color: LacoColors.verde),
+              Icon(icon, color: context.laco.enfase),
               const SizedBox(height: 6),
               Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
             ]),
@@ -217,7 +219,7 @@ class _Limits extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return const LacoCard(child: Text('Nenhum limite combinado ainda. Quem administra a família pode combinar limites no painel web.', style: TextStyle(color: LacoColors.apoio)));
+      return LacoCard(child: Text('Nenhum limite combinado ainda. Quem administra a família pode combinar limites no painel web.', style: TextStyle(color: context.laco.apoio)));
     }
     return LacoCard(
       child: Column(children: [
@@ -229,7 +231,7 @@ class _Limits extends StatelessWidget {
           const SizedBox(height: 8),
           LimitBar(pct: (l['consumedPct'] as num?) ?? 0, warnAt: ((l['thresholds'] as List?)?.cast<num>().reduce((a, b) => a < b ? a : b)) ?? 80),
           const SizedBox(height: 4),
-          Align(alignment: Alignment.centerLeft, child: Text('${Money.format('${l['consumed']}')} de ${Money.format('${l['amount']}')} · ${l['consumedPct']}%', style: const TextStyle(fontSize: 12, color: LacoColors.apoio))),
+          Align(alignment: Alignment.centerLeft, child: Text('${Money.format('${l['consumed']}')} de ${Money.format('${l['amount']}')} · ${l['consumedPct']}%', style: TextStyle(fontSize: 12, color: context.laco.apoio))),
           const SizedBox(height: 14),
         ],
       ]),
@@ -243,7 +245,7 @@ class _Upcoming extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const LacoCard(child: Text('Nenhuma fatura vencendo nos próximos 45 dias.', style: TextStyle(color: LacoColors.apoio)));
+    if (items.isEmpty) return LacoCard(child: Text('Nenhuma fatura vencendo nos próximos 45 dias.', style: TextStyle(color: context.laco.apoio)));
     return LacoCard(
       padding: EdgeInsets.zero,
       child: Column(children: [

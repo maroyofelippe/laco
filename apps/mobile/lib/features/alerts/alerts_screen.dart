@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/providers.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
 import '../../shared/widgets/common.dart';
@@ -32,12 +32,12 @@ class AlertsScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Alertas'),
-          backgroundColor: LacoColors.fundo,
+          backgroundColor: context.laco.fundo,
           actions: [
             if ((data.valueOrNull?.unread ?? 0) > 0)
               TextButton(onPressed: () => _markRead(ref, context, data.value!.active), child: const Text('Marcar como lidos')),
           ],
-          bottom: const TabBar(tabs: [Tab(text: 'Ativos'), Tab(text: 'Histórico')], labelColor: LacoColors.verde, indicatorColor: LacoColors.dourado),
+          bottom: TabBar(tabs: const [Tab(text: 'Ativos'), Tab(text: 'Histórico')], labelColor: context.laco.enfase, indicatorColor: context.laco.acento),
         ),
         body: AsyncBody<AlertsData>(
           value: data,
@@ -72,7 +72,7 @@ class _AlertList extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: CircleAvatar(radius: 6, backgroundColor: a.status != 'ACTIVE' ? LacoColors.borda : (a.exceeded ? LacoColors.despesa : LacoColors.dourado)),
+              child: CircleAvatar(radius: 6, backgroundColor: a.status != 'ACTIVE' ? context.laco.borda : (a.exceeded ? context.laco.despesa : context.laco.alerta)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -80,7 +80,7 @@ class _AlertList extends StatelessWidget {
                 Text('${a.title} · ${a.limitName}', style: TextStyle(fontWeight: a.read || a.status != 'ACTIVE' ? FontWeight.w500 : FontWeight.w800)),
                 const SizedBox(height: 2),
                 Text('${Money.format(a.consumed)} de ${Money.format(a.limitAmount)} (${a.consumedPct}% no aviso)', style: const TextStyle(fontSize: 13)),
-                Text('Período ${Dates.format(a.periodStart)} a ${Dates.format(a.periodEnd)} · ${Dates.dateTime(a.createdAt)}', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+                Text('Período ${Dates.format(a.periodStart)} a ${Dates.format(a.periodEnd)} · ${Dates.dateTime(a.createdAt)}', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
                 if (a.status == 'RESOLVED') const Padding(padding: EdgeInsets.only(top: 4), child: StatusPill('Voltou ao combinado', tone: PillTone.good)),
               ]),
             ),

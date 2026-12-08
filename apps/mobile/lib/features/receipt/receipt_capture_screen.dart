@@ -13,7 +13,6 @@ import 'package:uuid/uuid.dart';
 import '../../core/data/lookups_repository.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/laco_tokens.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
 import '../../core/util/text.dart';
@@ -194,14 +193,14 @@ class _ReceiptCaptureScreenState extends ConsumerState<ReceiptCaptureScreen> {
         if (didPop && _stage == _Stage.review) _discardPhoto();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Nota fiscal'), backgroundColor: LacoColors.fundo),
+        appBar: AppBar(title: const Text('Nota fiscal'), backgroundColor: context.laco.fundo),
         body: switch (_stage) {
           _Stage.intro => _intro(),
-          _Stage.reading => const Center(
+          _Stage.reading => Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Lendo a nota…', style: TextStyle(color: LacoColors.apoio)),
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text('Lendo a nota…', style: TextStyle(color: context.laco.apoio)),
               ]),
             ),
           _Stage.review => _review(),
@@ -214,11 +213,11 @@ class _ReceiptCaptureScreenState extends ConsumerState<ReceiptCaptureScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           LacoCard(
-            color: LacoColors.verdeClaro,
-            borderColor: LacoColors.verdeBorda,
+            color: context.laco.enfaseSuave,
+            borderColor: context.laco.enfaseBorda,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.document_scanner_outlined, color: LacoColors.verde),
+                Icon(Icons.document_scanner_outlined, color: context.laco.enfase),
                 const SizedBox(width: 10),
                 Expanded(child: Text('Registrar a partir da nota', style: Theme.of(context).textTheme.titleMedium)),
               ]),
@@ -254,18 +253,18 @@ class _ReceiptCaptureScreenState extends ConsumerState<ReceiptCaptureScreen> {
           const SizedBox(height: 16),
           if (_readError != null)
             LacoCard(
-              color: LacoColors.douradoClaro,
-              borderColor: LacoColors.dourado,
-              child: Text(_readError!, style: const TextStyle(color: LacoColors.douradoTexto)),
+              color: context.laco.alertaClaro,
+              borderColor: context.laco.alerta,
+              child: Text(_readError!, style: TextStyle(color: context.laco.alertaTexto)),
             )
           else
             Row(children: [
-              Icon(_data.fromQr ? Icons.qr_code_2 : Icons.text_fields, size: 18, color: LacoColors.apoio),
+              Icon(_data.fromQr ? Icons.qr_code_2 : Icons.text_fields, size: 18, color: context.laco.apoio),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _data.fromQr ? 'Dados lidos do QR Code. Confira antes de seguir.' : 'Dados lidos do texto da nota. Confira com atenção.',
-                  style: const TextStyle(color: LacoColors.apoio),
+                  style: TextStyle(color: context.laco.apoio),
                 ),
               ),
             ]),
@@ -278,7 +277,7 @@ class _ReceiptCaptureScreenState extends ConsumerState<ReceiptCaptureScreen> {
           ),
           if (_data.amountCandidates.length > 1) ...[
             const SizedBox(height: 8),
-            const Text('Outros valores na nota:', style: TextStyle(color: LacoColors.apoio, fontSize: 13)),
+            Text('Outros valores na nota:', style: TextStyle(color: context.laco.apoio, fontSize: 13)),
             const SizedBox(height: 4),
             Wrap(spacing: 8, runSpacing: 4, children: [
               for (final c in _data.amountCandidates)
@@ -295,7 +294,7 @@ class _ReceiptCaptureScreenState extends ConsumerState<ReceiptCaptureScreen> {
           ),
           if (_data.cnpj != null) ...[
             const SizedBox(height: 10),
-            Text('CNPJ ${formatCnpj(_data.cnpj!)}', style: const TextStyle(color: LacoColors.apoio, fontSize: 13)),
+            Text('CNPJ ${formatCnpj(_data.cnpj!)}', style: TextStyle(color: context.laco.apoio, fontSize: 13)),
           ],
           const SizedBox(height: 24),
           FilledButton(onPressed: _continue, child: const Text('Continuar para o lançamento')),
@@ -323,9 +322,9 @@ class _Tip extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 20, color: LacoColors.apoio),
+          Icon(icon, size: 20, color: context.laco.apoio),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: const TextStyle(color: LacoColors.tinta))),
+          Expanded(child: Text(text, style: TextStyle(color: context.laco.tinta))),
         ]),
       );
 }

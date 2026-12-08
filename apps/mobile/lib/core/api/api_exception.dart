@@ -16,7 +16,15 @@ class ApiException implements Exception {
   /// Erros que não adianta reenviar (dados inválidos, sem permissão, conflito de versão...).
   bool get isPermanent => status >= 400 && status < 500 && status != 408 && status != 429 && code != 'IDEMPOTENCY_IN_PROGRESS';
 
+  /// Situações da conta com orientação do que fazer (a API manda textos curtos para o painel web).
+  static const _accountHints = {
+    'USER_BLOCKED': 'Seu acesso está bloqueado. Fale com quem administra a família para liberar.',
+    'USER_PENDING': 'Sua conta ainda não foi ativada. Abra o link de ativação que você recebeu ou peça um novo a quem administra a família.',
+  };
+
   String get userMessage {
+    final hint = _accountHints[code];
+    if (hint != null) return hint;
     if (fieldErrors.isEmpty) return message;
     return '$message: ${fieldErrors.map((e) => '${e.field} ${e.message}').join('; ')}';
   }

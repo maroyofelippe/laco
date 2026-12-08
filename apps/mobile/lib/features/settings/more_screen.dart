@@ -8,6 +8,8 @@ import '../../core/data/models.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/providers.dart';
 import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/theme_mode.dart';
 import '../../shared/widgets/brand.dart';
 import '../../shared/widgets/common.dart';
 
@@ -28,13 +30,13 @@ class MoreScreen extends ConsumerWidget {
           const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text('Trocar de família', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
           for (final f in session.families)
             ListTile(
-              leading: Icon(f.id == session.familyId ? Icons.radio_button_checked : Icons.radio_button_off, color: LacoColors.verde),
+              leading: Icon(f.id == session.familyId ? Icons.radio_button_checked : Icons.radio_button_off, color: context.laco.enfase),
               title: Text(f.name),
               subtitle: Text(roleLabels[f.role] ?? f.role),
               onTap: () => Navigator.pop(ctx, f.id),
             ),
           ListTile(
-            leading: const Icon(Icons.add, color: LacoColors.verde),
+            leading: Icon(Icons.add, color: context.laco.enfase),
             title: const Text('Entrar ou criar outra família'),
             onTap: () => Navigator.pop(ctx, '__new__'),
           ),
@@ -67,7 +69,7 @@ class MoreScreen extends ConsumerWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           FilledButton(
-            style: unsent > 0 ? FilledButton.styleFrom(backgroundColor: LacoColors.despesa) : null,
+            style: unsent > 0 ? FilledButton.styleFrom(backgroundColor: context.laco.despesa) : null,
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(unsent > 0 ? 'Sair mesmo assim' : 'Sair'),
           ),
@@ -86,7 +88,7 @@ class MoreScreen extends ConsumerWidget {
     final notif = ref.watch(_notifGrantedProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mais'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: const Text('Mais'), backgroundColor: context.laco.fundo),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -94,14 +96,14 @@ class MoreScreen extends ConsumerWidget {
             child: Row(children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: LacoColors.verde,
+                backgroundColor: context.laco.enfase,
                 child: Text(_initials(user?.name ?? ''), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(user?.name ?? '', style: Theme.of(context).textTheme.titleMedium),
-                  Text(user?.email ?? '', style: const TextStyle(color: LacoColors.apoio)),
+                  Text(user?.email ?? '', style: TextStyle(color: context.laco.apoio)),
                 ]),
               ),
             ]),
@@ -116,10 +118,10 @@ class MoreScreen extends ConsumerWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(fam.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    Text('Seu papel: ${roleLabels[fam.role] ?? fam.role}', style: const TextStyle(color: LacoColors.apoio)),
+                    Text('Seu papel: ${roleLabels[fam.role] ?? fam.role}', style: TextStyle(color: context.laco.apoio)),
                   ]),
                 ),
-                const Text('Trocar', style: TextStyle(color: LacoColors.verde, fontWeight: FontWeight.w700)),
+                Text('Trocar', style: TextStyle(color: context.laco.enfase, fontWeight: FontWeight.w700)),
               ]),
             ),
           const SectionTitle('Organizar'),
@@ -137,11 +139,30 @@ class MoreScreen extends ConsumerWidget {
             ] else
               const _Item(icon: Icons.visibility_outlined, title: 'Seu papel nesta família é só de leitura', subtitle: 'Peça a quem administra para mudar, se precisar lançar.'),
           ]),
+          const SectionTitle('Aparência'),
+          LacoCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Tema', style: TextStyle(fontWeight: FontWeight.w700, color: context.laco.tinta)),
+              const SizedBox(height: 10),
+              SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_outlined), label: Text('Sistema')),
+                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined), label: Text('Claro')),
+                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined), label: Text('Escuro')),
+                ],
+                selected: {ref.watch(themeModeProvider)},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
+              ),
+              const SizedBox(height: 8),
+              Text('"Sistema" acompanha o modo claro/escuro do celular.', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
+            ]),
+          ),
           const SectionTitle('Este celular'),
           _Group(children: [
             _Item(
               icon: sync.failed > 0 ? Icons.sync_problem : Icons.sync,
-              iconColor: sync.failed > 0 ? LacoColors.despesa : null,
+              iconColor: sync.failed > 0 ? context.laco.despesa : null,
               title: 'Sincronização',
               subtitle: sync.failed > 0
                   ? '${sync.failed} não ${sync.failed == 1 ? 'enviada' : 'enviadas'}'
@@ -173,15 +194,15 @@ class MoreScreen extends ConsumerWidget {
               const SizedBox(height: 10),
               const Text(LacoBrand.tagline, style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              const Text(LacoBrand.promise, style: TextStyle(color: LacoColors.apoio)),
+              Text(LacoBrand.promise, style: TextStyle(color: context.laco.apoio)),
               const SizedBox(height: 10),
-              Text('Versão ${AppInfo.label} · servidor ${Uri.tryParse(AppConfig.apiUrl)?.host ?? ''}', style: const TextStyle(color: LacoColors.apoio, fontSize: 12)),
+              Text('Versão ${AppInfo.label} · servidor ${Uri.tryParse(AppConfig.apiUrl)?.host ?? ''}', style: TextStyle(color: context.laco.apoio, fontSize: 12)),
             ]),
           ),
           const SizedBox(height: 20),
           OutlinedButton.icon(
             onPressed: () => _logout(context, ref),
-            style: OutlinedButton.styleFrom(foregroundColor: LacoColors.despesa, side: const BorderSide(color: LacoColors.borda)),
+            style: OutlinedButton.styleFrom(foregroundColor: context.laco.despesa, side: BorderSide(color: context.laco.borda)),
             icon: const Icon(Icons.logout),
             label: const Text('Sair'),
           ),
@@ -208,7 +229,7 @@ class _Group extends StatelessWidget {
         padding: EdgeInsets.zero,
         child: Column(children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 56, color: LacoColors.borda),
+            if (i > 0) Divider(height: 1, indent: 56, color: context.laco.borda),
             children[i],
           ],
         ]),
@@ -225,10 +246,10 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: Icon(icon, color: iconColor ?? LacoColors.verde),
+        leading: Icon(icon, color: iconColor ?? context.laco.enfase),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: subtitle == null ? null : Text(subtitle!, style: const TextStyle(color: LacoColors.apoio)),
-        trailing: onTap == null ? null : const Icon(Icons.chevron_right, color: LacoColors.apoio),
+        subtitle: subtitle == null ? null : Text(subtitle!, style: TextStyle(color: context.laco.apoio)),
+        trailing: onTap == null ? null : Icon(Icons.chevron_right, color: context.laco.apoio),
         onTap: onTap,
       );
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/brand.dart';
 
 /// Abertura enquanto a sessão é carregada. Se demorar (API acordando no Render),
@@ -55,10 +55,10 @@ class SlowServerHint extends StatelessWidget {
   const SlowServerHint({super.key});
 
   @override
-  Widget build(BuildContext context) => const Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Conectando ao servidor…', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700)),
-        SizedBox(height: 4),
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Conectando ao servidor…', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
         Text('Na primeira abertura depois de um tempo parado, isso pode levar até um minuto.',
-            textAlign: TextAlign.center, style: TextStyle(color: LacoColors.apoio, fontSize: 13)),
+            textAlign: TextAlign.center, style: TextStyle(color: context.laco.apoio, fontSize: 13)),
       ]);
 }

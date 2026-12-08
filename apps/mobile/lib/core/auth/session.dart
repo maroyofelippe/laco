@@ -6,6 +6,9 @@ import '../api/api_exception.dart';
 import '../data/models.dart';
 import '../providers.dart';
 
+/// Código da API quando a pessoa ainda está com a senha provisória.
+const passwordChangeRequired = 'PASSWORD_CHANGE_REQUIRED';
+
 class SessionState {
   const SessionState({this.user, this.families = const [], this.familyId});
   final UserInfo? user;
@@ -19,7 +22,7 @@ class SessionState {
       SessionState(user: user ?? this.user, families: families ?? this.families, familyId: clearFamily ? null : (familyId ?? this.familyId));
 }
 
-/// Sessão: login/cadastro, famílias da pessoa e família ativa no app.
+/// Sessão: login, famílias da pessoa e família ativa no app.
 class SessionController extends AsyncNotifier<SessionState> {
   static const _kFamilies = 'session.families';
   static const _kFamilyId = 'session.familyId';
@@ -34,13 +37,16 @@ class SessionController extends AsyncNotifier<SessionState> {
     final prefs = ref.read(prefsProvider);
     final cached = prefs.getString(_kFamilies);
     var families = cached == null ? <FamilyRef>[] : (jsonDecode(cached) as List).map((e) => FamilyRef.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+    var user = UserInfo.fromJson(userJson);
     try {
       families = await _fetchFamilies();
     } on ApiException catch (e) {
       if (e.isUnauthorized) return const SessionState(); // sessão expirou
+      // Senha provisória ainda não trocada: o roteador leva para a tela de troca
+      if (e.code == passwordChangeRequired) user = user.copyWith(mustChangePassword: true);
       // Sem conexão: segue com a lista guardada
     }
-    return SessionState(user: UserInfo.fromJson(userJson), families: families, familyId: _pickFamily(families, prefs.getString(_kFamilyId)));
+    return SessionState(user: user, families: families, familyId: _pickFamily(families, prefs.getString(_kFamilyId)));
   }
 
   String? _pickFamily(List<FamilyRef> families, String? saved) {
@@ -77,8 +83,9 @@ class SessionController extends AsyncNotifier<SessionState> {
     await _startSession(res);
   }
 
-  Future<void> register(String name, String email, String password) async {
-    final res = await ref.read(apiClientProvider).post<Map<String, dynamic>>('/auth/register', body: {'name': name.trim(), 'email': email.trim(), 'password': password, 'client': 'ANDROID'});
+  /// Troca a senha (obrigatória após senha provisória). A API encerra as outras sessões e devolve uma nova.
+  Future<void> changePassword(String current, String next) async {
+    final res = await ref.read(apiClientProvider).post<Map<String, dynamic>>('/me/password', body: {'currentPassword': current, 'newPassword': next, 'client': 'ANDROID'});
     await _startSession(res);
   }
 

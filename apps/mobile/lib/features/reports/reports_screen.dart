@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/lookups_repository.dart';
 import '../../core/data/remote_cache.dart';
 import '../../core/providers.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/color.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
@@ -77,7 +77,7 @@ class ReportsScreen extends ConsumerWidget {
     void set(ReportFilter nf) => ref.read(_reportFilterProvider.notifier).state = nf;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Relatórios'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: const Text('Relatórios'), backgroundColor: context.laco.fundo),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(_reportProvider),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [
@@ -87,7 +87,7 @@ class ReportsScreen extends ConsumerWidget {
               for (final p in const [('mes', 'Este mês'), ('anterior', 'Mês passado'), ('trimestre', '3 meses'), ('ano', 'Este ano')])
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(label: Text(p.$2), selected: f.preset == p.$1, selectedColor: LacoColors.verdeClaro, onSelected: (_) => set(ReportFilter.forPreset(p.$1, keep: f))),
+                  child: ChoiceChip(label: Text(p.$2), selected: f.preset == p.$1, selectedColor: context.laco.enfaseSuave, onSelected: (_) => set(ReportFilter.forPreset(p.$1, keep: f))),
                 ),
             ]),
           ),
@@ -109,7 +109,7 @@ class ReportsScreen extends ConsumerWidget {
               if (f.categoryId != null || f.memberId != null || f.accountId != null || f.cardId != null) TextButton(onPressed: () => set(f.copyWith(clear: true)), child: const Text('Limpar')),
             ]),
           ),
-          Text('${Dates.format(f.from)} a ${Dates.format(f.to)}', style: const TextStyle(color: LacoColors.apoio)),
+          Text('${Dates.format(f.from)} a ${Dates.format(f.to)}', style: TextStyle(color: context.laco.apoio)),
           const SizedBox(height: 8),
           AsyncBody<ReportData>(
             value: data,
@@ -117,9 +117,9 @@ class ReportsScreen extends ConsumerWidget {
             builder: (d) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               LacoCard(
                 child: Row(children: [
-                  _Num('Receitas', '${d.summary['income']}', LacoColors.receita),
-                  _Num('Despesas', '${d.summary['expense']}', LacoColors.despesa),
-                  _Num('Resultado', '${d.summary['result']}', '${d.summary['result']}'.startsWith('-') ? LacoColors.despesa : LacoColors.receita),
+                  _Num('Receitas', '${d.summary['income']}', context.laco.receita),
+                  _Num('Despesas', '${d.summary['expense']}', context.laco.despesa),
+                  _Num('Resultado', '${d.summary['result']}', '${d.summary['result']}'.startsWith('-') ? context.laco.despesa : context.laco.receita),
                 ]),
               ),
               const SectionTitle('Para onde foi o dinheiro'),
@@ -146,10 +146,10 @@ class _FilterChip extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 6),
         child: ActionChip(
-          avatar: Icon(active ? Icons.check : Icons.add, size: 16, color: LacoColors.verde),
+          avatar: Icon(active ? Icons.check : Icons.add, size: 16, color: context.laco.enfase),
           label: Text(label),
-          backgroundColor: active ? LacoColors.verdeClaro : LacoColors.superficie,
-          side: const BorderSide(color: LacoColors.borda),
+          backgroundColor: active ? context.laco.enfaseSuave : context.laco.superficie,
+          side: BorderSide(color: context.laco.borda),
           onPressed: onTap,
         ),
       );
@@ -164,7 +164,7 @@ class _Num extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
         child: Column(children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: LacoColors.apoio, fontWeight: FontWeight.w700)),
+          Text(label, style: TextStyle(fontSize: 12, color: context.laco.apoio, fontWeight: FontWeight.w700)),
           FittedBox(child: Text(Money.format(value), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color))),
         ]),
       );
@@ -176,7 +176,7 @@ class _CategoryChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const LacoCard(child: Text('Sem despesas no período.', style: TextStyle(color: LacoColors.apoio)));
+    if (items.isEmpty) return LacoCard(child: Text('Sem despesas no período.', style: TextStyle(color: context.laco.apoio)));
     final top = items.take(8).toList();
     return LacoCard(
       child: Column(children: [
@@ -200,7 +200,7 @@ class _CategoryChart extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(child: Text('${c['name']}', overflow: TextOverflow.ellipsis)),
               Text(Money.format('${c['amount']}'), style: const TextStyle(fontWeight: FontWeight.w700)),
-              SizedBox(width: 52, child: Text('${c['pct']}%', textAlign: TextAlign.right, style: const TextStyle(color: LacoColors.apoio, fontSize: 12))),
+              SizedBox(width: 52, child: Text('${'${c['pct']}'.replaceAll('.', ',')}%', textAlign: TextAlign.right, style: TextStyle(color: context.laco.apoio, fontSize: 12))),
             ]),
           ),
       ]),
@@ -237,7 +237,7 @@ class _SeriesChart extends StatelessWidget {
                   getTitlesWidget: (value, meta) {
                     final i = value.toInt();
                     if (i < 0 || i >= series.length || i % 2 == 1) return const SizedBox.shrink();
-                    return Padding(padding: const EdgeInsets.only(top: 4), child: Text(Dates.monthShort('${series[i]['month']}'), style: const TextStyle(fontSize: 10, color: LacoColors.apoio)));
+                    return Padding(padding: const EdgeInsets.only(top: 4), child: Text(Dates.monthShort('${series[i]['month']}'), style: TextStyle(fontSize: 10, color: context.laco.apoio)));
                   },
                 ),
               ),
@@ -245,21 +245,21 @@ class _SeriesChart extends StatelessWidget {
             barGroups: [
               for (var i = 0; i < series.length; i++)
                 BarChartGroupData(x: i, barsSpace: 2, barRods: [
-                  BarChartRodData(toY: Money.toCents('${series[i]['income']}') / 100, color: LacoColors.receita, width: 6, borderRadius: BorderRadius.circular(2)),
-                  BarChartRodData(toY: Money.toCents('${series[i]['expense']}') / 100, color: const Color(0xFFB5643F), width: 6, borderRadius: BorderRadius.circular(2)),
+                  BarChartRodData(toY: Money.toCents('${series[i]['income']}') / 100, color: context.laco.receita, width: 6, borderRadius: BorderRadius.circular(2)),
+                  BarChartRodData(toY: Money.toCents('${series[i]['expense']}') / 100, color: context.laco.despesa, width: 6, borderRadius: BorderRadius.circular(2)),
                 ]),
             ],
           )),
         ),
         const SizedBox(height: 8),
-        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          CircleAvatar(radius: 5, backgroundColor: LacoColors.receita),
-          SizedBox(width: 4),
-          Text('Receitas', style: TextStyle(fontSize: 12)),
-          SizedBox(width: 16),
-          CircleAvatar(radius: 5, backgroundColor: Color(0xFFB5643F)),
-          SizedBox(width: 4),
-          Text('Despesas', style: TextStyle(fontSize: 12)),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          CircleAvatar(radius: 5, backgroundColor: context.laco.receita),
+          const SizedBox(width: 4),
+          const Text('Receitas', style: TextStyle(fontSize: 12)),
+          const SizedBox(width: 16),
+          CircleAvatar(radius: 5, backgroundColor: context.laco.despesa),
+          const SizedBox(width: 4),
+          const Text('Despesas', style: TextStyle(fontSize: 12)),
         ]),
       ]),
     );
@@ -272,22 +272,34 @@ class _MemberBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const LacoCard(child: Text('Sem gastos no período.', style: TextStyle(color: LacoColors.apoio)));
-    final max = items.fold<int>(0, (m, i) => Money.toCents('${i['expense']}') > m ? Money.toCents('${i['expense']}') : m);
+    if (items.isEmpty) return LacoCard(child: Text('Sem gastos no período.', style: TextStyle(color: context.laco.apoio)));
+    // Mesma leitura do painel web: nome inteiro em cima (quebra linha, nunca corta), valor e parcela do total
+    // ao lado, e a barra abaixo, proporcional a quem mais gastou
+    final cents = [for (final m in items) Money.toCents('${m['expense']}')];
+    final max = cents.fold<int>(0, (a, b) => b > a ? b : a);
+    final total = cents.fold<int>(0, (a, b) => a + b);
     return LacoCard(
       child: Column(children: [
-        for (final m in items)
+        for (var k = 0; k < items.length; k++)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 7),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                Text(Money.format('${m['expense']}')),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(child: Text('${items[k]['name']}', softWrap: true, style: const TextStyle(fontWeight: FontWeight.w700))),
+                const SizedBox(width: 12),
+                Text(Money.formatCents(cents[k])),
+                const SizedBox(width: 6),
+                Text('${total == 0 ? 0 : (cents[k] * 100 / total).round()}%', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
               ]),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(value: max == 0 ? 0 : Money.toCents('${m['expense']}') / max, minHeight: 8, color: LacoColors.verde, backgroundColor: LacoColors.areia),
+                child: LinearProgressIndicator(
+                  value: max == 0 ? 0 : (cents[k] / max).clamp(cents[k] > 0 ? 0.02 : 0.0, 1.0),
+                  minHeight: 10,
+                  color: context.laco.enfase,
+                  backgroundColor: context.laco.areia,
+                ),
               ),
             ]),
           ),

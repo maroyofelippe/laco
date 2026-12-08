@@ -6,7 +6,6 @@ import '../../core/api/api_exception.dart';
 import '../../core/data/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/laco_tokens.dart';
 import '../../shared/widgets/brand.dart';
 import '../../shared/widgets/common.dart';
 
@@ -86,7 +85,7 @@ class _FamilySelectScreenState extends ConsumerState<FamilySelectScreen> {
               const SizedBox(height: 24),
               Text('Olá, ${session?.user?.name ?? ''}', style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 4),
-              Text(families.isEmpty ? 'Você ainda não faz parte de uma família por aqui.' : 'Qual família você quer acompanhar?', style: const TextStyle(color: LacoColors.apoio)),
+              Text(families.isEmpty ? 'Você ainda não faz parte de uma família por aqui.' : 'Qual família você quer acompanhar?', style: TextStyle(color: context.laco.apoio)),
               const SizedBox(height: 20),
               for (final f in families)
                 Padding(
@@ -97,7 +96,7 @@ class _FamilySelectScreenState extends ConsumerState<FamilySelectScreen> {
                       if (context.mounted) context.go('/inicio');
                     },
                     child: Row(children: [
-                      const CircleAvatar(backgroundColor: LacoColors.verdeClaro, child: Icon(Icons.house_outlined, color: LacoColors.verde)),
+                      CircleAvatar(backgroundColor: context.laco.enfaseSuave, child: Icon(Icons.house_outlined, color: context.laco.enfase)),
                       const SizedBox(width: 12),
                       Expanded(child: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
                       StatusPill(roleLabels[f.role] ?? f.role, tone: PillTone.info),

@@ -1,23 +1,33 @@
 /* Gerado por packages/brand/build.mjs a partir de tokens.json — não edite à mão. */
-:root {
-  --laco-verde: #174B43;
-  --laco-verde-escuro: #113A34;
-  --laco-verde-claro: #E6EEEB;
-  --laco-verde-borda: #C9DAD3;
-  --laco-dourado: #E5A94D;
-  --laco-dourado-claro: #FAEBD2;
-  --laco-dourado-texto: #8A5A12;
-  --laco-fundo: #F7F5EF;
-  --laco-superficie: #FFFFFF;
-  --laco-areia: #EFEBE2;
-  --laco-borda: #E2DCCF;
-  --laco-apoio: #526A62;
-  --laco-tinta: #1F2A27;
-  --laco-receita: #1E7A5A;
-  --laco-despesa: #A8462F;
-  --laco-despesa-claro: #F6E3DD;
-  --laco-chart-1: #174B43;
-  --laco-chart-2: #E5A94D;
+:root,
+[data-theme="claro"] {
+  --laco-fundo: #F2ECE1;
+  --laco-superficie: #FBF8F3;
+  --laco-campo: #FFFDF9;
+  --laco-areia: #EBE1D5;
+  --laco-borda: #E2D4C7;
+  --laco-tinta: #3B1732;
+  --laco-apoio: #765A6D;
+  --laco-enfase: #4A1E3F;
+  --laco-enfase-suave: #E8DCDD;
+  --laco-enfase-borda: #D8C2CD;
+  --laco-destaque: #4A1E3F;
+  --laco-sobre-destaque: #FBEFEA;
+  --laco-sobre-destaque-apoio: #CDB3C4;
+  --laco-destaque-rotulo: #F7873A;
+  --laco-acento: #F7873A;
+  --laco-acento-forte: #E8721F;
+  --laco-sobre-acento: #2B0F24;
+  --laco-acento-texto: #A3470B;
+  --laco-receita: #0B6B52;
+  --laco-despesa: #B3203F;
+  --laco-receita-claro: #D5EFE4;
+  --laco-despesa-claro: #F9D9DF;
+  --laco-alerta: #E0961F;
+  --laco-alerta-claro: #FBE3B8;
+  --laco-alerta-texto: #6E4300;
+  --laco-chart-1: #4A1E3F;
+  --laco-chart-2: #F7873A;
   --laco-chart-3: #5B8E7D;
   --laco-chart-4: #B5643F;
   --laco-chart-5: #3E6F8E;
@@ -28,6 +38,49 @@
   --laco-chart-10: #6B8F3E;
   --laco-chart-11: #2F6F6A;
   --laco-chart-12: #B08A5A;
+}
+
+[data-theme="escuro"] {
+  --laco-fundo: #1D1320;
+  --laco-superficie: #271A2B;
+  --laco-campo: #2F2134;
+  --laco-areia: #33243A;
+  --laco-borda: #3D2C46;
+  --laco-tinta: #EFE6F5;
+  --laco-apoio: #A991C3;
+  --laco-enfase: #CBB1EC;
+  --laco-enfase-suave: #382942;
+  --laco-enfase-borda: #574266;
+  --laco-destaque: #B89BDB;
+  --laco-sobre-destaque: #1D1320;
+  --laco-sobre-destaque-apoio: #42305A;
+  --laco-destaque-rotulo: #1D1320;
+  --laco-acento: #39FF14;
+  --laco-acento-forte: #2EE00F;
+  --laco-sobre-acento: #10200C;
+  --laco-acento-texto: #39FF14;
+  --laco-receita: #5EE6A8;
+  --laco-despesa: #FF8FA5;
+  --laco-receita-claro: #15362A;
+  --laco-despesa-claro: #3E1A26;
+  --laco-alerta: #F2B04A;
+  --laco-alerta-claro: #3B2B12;
+  --laco-alerta-texto: #F6CD85;
+  --laco-chart-1: #CBB1EC;
+  --laco-chart-2: #F7873A;
+  --laco-chart-3: #7FC8B0;
+  --laco-chart-4: #E59A73;
+  --laco-chart-5: #7FB0D1;
+  --laco-chart-6: #E8C15E;
+  --laco-chart-7: #D98BA0;
+  --laco-chart-8: #A9C77A;
+  --laco-chart-9: #6FC2BB;
+  --laco-chart-10: #D9B98C;
+  --laco-chart-11: #AFC2BA;
+  --laco-chart-12: #9FD8FF;
+}
+
+:root {
   --laco-font: 'Nunito Sans', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --laco-radius-sm: 6px;
   --laco-radius-md: 10px;

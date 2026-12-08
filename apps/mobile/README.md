@@ -121,15 +121,28 @@ O app **não** pede câmera, galeria, arquivos ou localização:
 
 ## Telas
 
-- **Abertura, entrar, criar conta, escolher/criar família, aceitar convite** (link `laco://convite/<token>`).
+- **Abertura, entrar, escolher/criar família, aceitar convite** (link `laco://convite/<token>`). Não há cadastro pelo app: quem administra a família cria a conta no painel web (a rota `POST /auth/register` continua na API).
+- **Criar sua senha**: conta criada com senha provisória cai nesta tela logo depois de entrar e só segue para o app depois da troca (`POST /me/password`).
 - **Início**: "Como está o mês da família?", entradas × saídas, limites combinados, vencimentos, atalhos.
 - **Lançamentos**: busca, filtros, pendentes de envio; formulário com categoria obrigatória, parcelado, recorrente, membro, conta ou cartão; detalhe com anexos; edição com escopo para parcelas.
 - **Contas e cartões**, faturas e pagamento de fatura.
-- **Orçamento** (planejado × realizado), **Limites**, **Alertas** (ativos e histórico).
-- **Relatórios**: por categoria e série mensal.
+- **Orçamento** (planejado × realizado). Quem administra toca numa categoria para definir o planejado e pode marcar **Despesa de todo mês**, que repete o valor nos próximos 1 a 24 meses (`repeatMonths`).
+- **Limites**, **Alertas** (ativos e histórico).
+- **Relatórios**: por categoria, série mensal e gastos por pessoa (nome em cima, valor e parcela do total, barra abaixo — igual ao painel web).
 - **Importar extrato/fatura (PDF)**: envio, senha do PDF, revisão item a item (duplicados marcados para pular, categoria sugerida), confirmação atômica. PDF escaneado ou ilegível → caminho para lançar à mão.
 - **Nota fiscal**: QR Code da NFC-e + leitura do texto; a pessoa confere valor, data e estabelecimento e segue para o formulário já preenchido.
-- **Mais**: família ativa, atalhos, avisos, sincronização, sobre e sair.
+- **Mais**: família ativa, atalhos, aparência (tema), avisos, sincronização, sobre e sair.
+
+## Temas claro e escuro
+
+As cores vêm de `packages/brand/tokens.json`, a mesma fonte do painel web. Depois de mudar o arquivo, rode `node packages/brand/build.mjs` na raiz: ele gera `tokens.css` (web) e `lib/core/theme/laco_tokens.dart` (`LacoPalette`, um `ThemeExtension` com os dois temas).
+
+- **Claro**: Lona de Algodão (fundo, 60%), Tinta Berinjela (30%) e Laranja Papaia (destaque, 10%).
+- **Escuro**: Preto Ameixa (60%), Lilás Tatuagem (30%) e Verde Neon (10%).
+- Nas telas, use `context.laco.<papel>` (ex.: `context.laco.enfase`); nunca cores fixas.
+- A pessoa troca o tema pelo botão no canto superior direito (entrar, início) ou em **Mais → Aparência** (Sistema/Claro/Escuro). A escolha fica salva no aparelho.
+- A splash nativa segue o modo do sistema (`values-night*`); o ícone do app é fixo.
+- `flutter test` confere o contraste AA (4,5:1) dos pares de texto nos dois temas.
 
 ## Tipografia
 

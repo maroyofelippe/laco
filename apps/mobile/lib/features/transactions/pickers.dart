@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/data/lookups_repository.dart';
 import '../../core/data/models.dart';
-import '../../core/theme/laco_tokens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/util/color.dart';
 import '../../core/util/money.dart';
 import '../../shared/widgets/common.dart';
@@ -45,7 +45,7 @@ Future<Means?> pickMeans(BuildContext context, Lookups lk, {bool allowCards = tr
       final a = lk.account(m.accountId)!;
       return '${a.typeLabel}${a.balance != null ? ' · saldo ${Money.format(a.balance)}' : ''}';
     },
-    leading: (m) => Icon(m.isCard ? Icons.credit_card : Icons.account_balance_outlined, color: LacoColors.verde),
+    leading: (m) => Icon(m.isCard ? Icons.credit_card : Icons.account_balance_outlined, color: context.laco.enfase),
   );
 }
 
@@ -55,5 +55,5 @@ Future<Member?> pickMember(BuildContext context, Lookups lk) => showPickerSheet<
       items: lk.activeMembers,
       label: (m) => m.name,
       subtitle: (m) => roleLabels[m.role] ?? m.role,
-      leading: (m) => CircleAvatar(backgroundColor: LacoColors.verdeClaro, child: Text(m.name.isEmpty ? '?' : m.name[0].toUpperCase(), style: const TextStyle(color: LacoColors.verde, fontWeight: FontWeight.w700))),
+      leading: (m) => CircleAvatar(backgroundColor: context.laco.enfaseSuave, child: Text(m.name.isEmpty ? '?' : m.name[0].toUpperCase(), style: TextStyle(color: context.laco.enfase, fontWeight: FontWeight.w700))),
     );

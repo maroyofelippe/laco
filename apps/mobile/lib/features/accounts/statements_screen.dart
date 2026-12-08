@@ -6,7 +6,6 @@ import '../../core/api/api_exception.dart';
 import '../../core/data/lookups_repository.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/laco_tokens.dart';
 import '../../core/util/dates.dart';
 import '../../core/util/money.dart';
 import '../../shared/widgets/common.dart';
@@ -24,7 +23,7 @@ class StatementsScreen extends ConsumerWidget {
     final lk = ref.watch(lookupsProvider).valueOrNull ?? const Lookups();
     final list = ref.watch(statementsProvider(cardId));
     return Scaffold(
-      appBar: AppBar(title: Text('Faturas · ${lk.card(cardId)?.name ?? 'Cartão'}'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: Text('Faturas · ${lk.card(cardId)?.name ?? 'Cartão'}'), backgroundColor: context.laco.fundo),
       body: AsyncBody<List<Map<String, dynamic>>>(
         value: list,
         onRetry: () => ref.invalidate(statementsProvider(cardId)),
@@ -42,7 +41,7 @@ class StatementsScreen extends ConsumerWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('Fatura de ${Dates.monthShort('${s['referenceMonth']}')}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          Text('fecha ${Dates.format('${s['closingDate']}')} · vence ${Dates.format('${s['dueDate']}')}', style: const TextStyle(fontSize: 12, color: LacoColors.apoio)),
+                          Text('fecha ${Dates.format('${s['closingDate']}')} · vence ${Dates.format('${s['dueDate']}')}', style: TextStyle(fontSize: 12, color: context.laco.apoio)),
                         ]),
                       ),
                       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -69,7 +68,7 @@ class StatementDetailScreen extends ConsumerWidget {
     final st = ref.watch(statementProvider((cardId, statementId)));
     final canWrite = ref.watch(currentFamilyProvider)?.canWrite ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Fatura'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: const Text('Fatura'), backgroundColor: context.laco.fundo),
       body: AsyncBody<Map<String, dynamic>>(
         value: st,
         onRetry: () => ref.invalidate(statementProvider((cardId, statementId))),
@@ -85,7 +84,7 @@ class StatementDetailScreen extends ConsumerWidget {
                 ]),
                 const SizedBox(height: 8),
                 Text(Money.format('${s['totalAmount']}'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-                Text('Pago ${Money.format('${s['paidAmount']}')} · vence ${Dates.format('${s['dueDate']}')}', style: const TextStyle(color: LacoColors.apoio)),
+                Text('Pago ${Money.format('${s['paidAmount']}')} · vence ${Dates.format('${s['dueDate']}')}', style: TextStyle(color: context.laco.apoio)),
                 if (canWrite && remaining > 0 && s['status'] != 'OPEN') ...[
                   const SizedBox(height: 12),
                   FilledButton.icon(onPressed: () => _pay(context, ref, remaining), icon: const Icon(Icons.check_circle_outline), label: const Text('Registrar pagamento')),

@@ -7,12 +7,17 @@ bool _b(Object? v) => v == true || v == 1;
 int _i(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 class UserInfo {
-  const UserInfo({required this.id, required this.name, required this.email});
+  const UserInfo({required this.id, required this.name, required this.email, this.mustChangePassword = false});
   final String id;
   final String name;
   final String email;
-  factory UserInfo.fromJson(Map<String, dynamic> j) => UserInfo(id: _s(j['id']), name: _s(j['name']), email: _s(j['email']));
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email};
+
+  /// Entrou com senha provisória: a API só libera o resto depois da troca (POST /me/password).
+  final bool mustChangePassword;
+  factory UserInfo.fromJson(Map<String, dynamic> j) =>
+      UserInfo(id: _s(j['id']), name: _s(j['name']), email: _s(j['email']), mustChangePassword: j['mustChangePassword'] == true);
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email, 'mustChangePassword': mustChangePassword};
+  UserInfo copyWith({bool? mustChangePassword}) => UserInfo(id: id, name: name, email: email, mustChangePassword: mustChangePassword ?? this.mustChangePassword);
 }
 
 class FamilyRef {

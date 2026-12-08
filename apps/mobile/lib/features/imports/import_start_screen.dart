@@ -9,7 +9,6 @@ import '../../core/data/lookups_repository.dart';
 import '../../core/data/remote_cache.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/laco_tokens.dart';
 import '../../core/util/dates.dart';
 import '../../shared/widgets/common.dart';
 import '../transactions/transaction_form_screen.dart';
@@ -115,9 +114,9 @@ class _ImportStartScreenState extends ConsumerState<ImportStartScreen> {
         : [for (final a in lk.activeAccounts.where((a) => _type == 'SAVINGS' ? a.type == 'SAVINGS' : a.type != 'SAVINGS')) (a.id, a.name)];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Importar extrato'), backgroundColor: LacoColors.fundo),
+      appBar: AppBar(title: const Text('Importar extrato'), backgroundColor: context.laco.fundo),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Envie o PDF do banco. Mostramos os lançamentos para você revisar: nada entra na conta da família sem a sua confirmação.', style: TextStyle(color: LacoColors.apoio)),
+        Text('Envie o PDF do banco. Mostramos os lançamentos para você revisar: nada entra na conta da família sem a sua confirmação.', style: TextStyle(color: context.laco.apoio)),
         const SectionTitle('Que extrato é este?'),
         SegmentedButton<String>(
           segments: const [
@@ -132,7 +131,7 @@ class _ImportStartScreenState extends ConsumerState<ImportStartScreen> {
           }),
         ),
         SectionTitle(_type == 'CARD_STATEMENT' ? 'De qual cartão?' : 'De qual conta?'),
-        if (targets.isEmpty) const Text('Nenhum destino disponível para você.', style: TextStyle(color: LacoColors.apoio)),
+        if (targets.isEmpty) Text('Nenhum destino disponível para você.', style: TextStyle(color: context.laco.apoio)),
         RadioGroup<String>(
           groupValue: _targetId,
           onChanged: (v) => setState(() => _targetId = v),
@@ -142,7 +141,7 @@ class _ImportStartScreenState extends ConsumerState<ImportStartScreen> {
         ),
         const SizedBox(height: 16),
         if (_progress != null) ...[
-          LinearProgressIndicator(value: _progress == 0 ? null : _progress, color: LacoColors.verde, backgroundColor: LacoColors.areia),
+          LinearProgressIndicator(value: _progress == 0 ? null : _progress, color: context.laco.enfase, backgroundColor: context.laco.areia),
           const SizedBox(height: 8),
           Text((_progress ?? 0) >= 1 ? 'Lendo os lançamentos do PDF...' : 'Enviando o arquivo...', textAlign: TextAlign.center),
         ] else
@@ -150,8 +149,8 @@ class _ImportStartScreenState extends ConsumerState<ImportStartScreen> {
         if (_failed != null) ...[
           const SizedBox(height: 16),
           LacoCard(
-            color: LacoColors.douradoClaro,
-            borderColor: LacoColors.dourado,
+            color: context.laco.alertaClaro,
+            borderColor: context.laco.alerta,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Não conseguimos ler este arquivo', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
