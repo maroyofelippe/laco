@@ -210,7 +210,7 @@ class _ReceiptCaptureScreenState extends ConsumerState<ReceiptCaptureScreen> {
   }
 
   Widget _intro() => ListView(
-        padding: const EdgeInsets.all(20),
+        padding: AppTheme.page(context, 20),
         children: [
           LacoCard(
             color: context.laco.enfaseSuave,
@@ -243,7 +243,7 @@ class _ReceiptCaptureScreenState extends ConsumerState<ReceiptCaptureScreen> {
       );
 
   Widget _review() => ListView(
-        padding: const EdgeInsets.all(20),
+        padding: AppTheme.page(context, 20),
         children: [
           if (_imagePath != null)
             ClipRRect(

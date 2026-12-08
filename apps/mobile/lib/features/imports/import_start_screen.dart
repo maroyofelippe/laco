@@ -115,7 +115,7 @@ class _ImportStartScreenState extends ConsumerState<ImportStartScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Importar extrato'), backgroundColor: context.laco.fundo),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: AppTheme.page(context), children: [
         Text('Envie o PDF do banco. Mostramos os lançamentos para você revisar: nada entra na conta da família sem a sua confirmação.', style: TextStyle(color: context.laco.apoio)),
         const SectionTitle('Que extrato é este?'),
         SegmentedButton<String>(

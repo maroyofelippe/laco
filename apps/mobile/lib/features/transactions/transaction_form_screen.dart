@@ -208,7 +208,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               : Form(
                   key: _form,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: AppTheme.page(context),
                     children: [
                       if (!_isEdit)
                         SegmentedButton<String>(

@@ -54,7 +54,7 @@ class TransactionDetailScreen extends ConsumerWidget {
                   Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))),
                 ]),
               );
-          return ListView(padding: const EdgeInsets.all(16), children: [
+          return ListView(padding: AppTheme.page(context), children: [
             if (t.syncError != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),

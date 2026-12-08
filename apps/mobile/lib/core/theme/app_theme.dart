@@ -84,7 +84,7 @@ abstract final class AppTheme {
           disabledForegroundColor: c.apoio,
           minimumSize: const Size(64, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -93,11 +93,11 @@ abstract final class AppTheme {
           minimumSize: const Size(64, 48),
           side: BorderSide(color: c.borda),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: c.enfase, textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+        style: TextButton.styleFrom(foregroundColor: c.enfase, textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
@@ -157,6 +157,11 @@ abstract final class AppTheme {
   }
 
   /// Campos de formulário. As cores vêm do inputDecorationTheme acima, então valem para os dois temas.
+  /// Padding de telas roláveis abertas por cima (sem a barra de navegação do app): soma a área da
+  /// barra de gestos do Android, que com o desenho de borda a borda (Android 15+) cobre o fim da lista.
+  static EdgeInsets page(BuildContext context, [double all = 16, double top = -1]) =>
+      EdgeInsets.fromLTRB(all, top < 0 ? all : top, all, all + MediaQuery.paddingOf(context).bottom);
+
   static InputDecoration input(String label, {String? hint, Widget? prefix, Widget? suffix, String? helper}) =>
       InputDecoration(labelText: label, hintText: hint, helperText: helper, prefixIcon: prefix, suffixIcon: suffix);
 }

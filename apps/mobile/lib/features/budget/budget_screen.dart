@@ -41,7 +41,7 @@ class BudgetScreen extends ConsumerWidget {
               final totals = asMap(b['totals']);
               // Quem administra vê todas as categorias de despesa, para poder planejar as que ainda estão vazias
               final items = asList(b['items']).where((i) => admin || Money.toCents('${i['planned']}') > 0 || Money.toCents('${i['actual']}') > 0).toList();
-              return ListView(padding: const EdgeInsets.all(16), children: [
+              return ListView(padding: AppTheme.page(context), children: [
                 LacoCard(
                   child: Row(children: [
                     _Total('Planejado', '${totals['planned']}', context.laco.tinta),

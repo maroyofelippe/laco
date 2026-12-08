@@ -79,7 +79,7 @@ class _FamilySelectScreenState extends ConsumerState<FamilySelectScreen> {
         child: RefreshIndicator(
           onRefresh: () => ref.read(sessionProvider.notifier).refreshFamilies(),
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: AppTheme.page(context, 20),
             children: [
               const Align(alignment: Alignment.centerLeft, child: LacoLogo(size: 30)),
               const SizedBox(height: 24),

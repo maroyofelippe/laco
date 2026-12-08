@@ -35,7 +35,7 @@ class LimitsScreen extends ConsumerWidget {
             if (active.isEmpty) {
               return ListView(children: const [SizedBox(height: 60), EmptyState(icon: Icons.flag_outlined, title: 'Nenhum limite combinado', message: 'Quem administra a família pode combinar limites no painel web. Avisamos aqui quando estiver chegando perto.')]);
             }
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: AppTheme.page(context), children: [
               Text('Avisamos uma vez em cada faixa: quando estiver perto e se passar do combinado.', style: TextStyle(color: context.laco.apoio)),
               const SizedBox(height: 12),
               for (final l in active)

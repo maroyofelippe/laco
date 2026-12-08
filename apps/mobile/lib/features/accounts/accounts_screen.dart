@@ -23,7 +23,7 @@ class AccountsScreen extends ConsumerWidget {
           ref.invalidate(accountsProvider);
           ref.invalidate(cardsProvider);
         },
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: AppTheme.page(context), children: [
           AsyncBody<List<Map<String, dynamic>>>(
             value: accounts,
             onRetry: () => ref.invalidate(accountsProvider),

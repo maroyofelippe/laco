@@ -30,7 +30,7 @@ class StatementsScreen extends ConsumerWidget {
         builder: (items) => items.isEmpty
             ? const EmptyState(icon: Icons.credit_card_off_outlined, title: 'Nenhuma fatura ainda')
             : ListView.separated(
-                padding: const EdgeInsets.all(16),
+                padding: AppTheme.page(context),
                 itemCount: items.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, i) {
@@ -75,7 +75,7 @@ class StatementDetailScreen extends ConsumerWidget {
         builder: (s) {
           final items = (s['items'] as List? ?? const []).whereType<Map>().toList();
           final remaining = Money.toCents('${s['totalAmount']}') - Money.toCents('${s['paidAmount']}');
-          return ListView(padding: const EdgeInsets.all(16), children: [
+          return ListView(padding: AppTheme.page(context), children: [
             LacoCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [

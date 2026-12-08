@@ -127,7 +127,7 @@ class SyncScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => _syncNow(context, ref),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: AppTheme.page(context, 16, 8),
           children: [
             LacoCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

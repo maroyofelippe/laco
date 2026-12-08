@@ -244,7 +244,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
               ),
             )
           : null,
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
+      body: ListView(padding: inReview ? const EdgeInsets.fromLTRB(16, 0, 16, 16) : AppTheme.page(context, 16, 0), children: [
         Text('${b['fileName']}', style: Theme.of(context).textTheme.titleMedium),
         if (stats['alreadyImportedAt'] != null)
           Padding(

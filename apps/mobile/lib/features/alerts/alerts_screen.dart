@@ -62,7 +62,7 @@ class _AlertList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return EmptyState(icon: Icons.check_circle_outline, title: empty);
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: AppTheme.page(context),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, i) {
