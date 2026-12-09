@@ -33,7 +33,11 @@ export class SyncController {
   @Get('changes')
   @ApiOperation({ summary: 'Mudanças desde o cursor: lançamentos (com exclusões), categorias, contas, cartões e membros' })
   async changes(@Family() ctx: FamilyContext, @Query() q: ChangesQuery) {
-    const since = q.since ? new Date(q.since).toISOString() : null;
+    let since = q.since ? new Date(q.since).toISOString() : null;
+    // Depois de um reset de dados, cursores anteriores viram carga completa e o app descarta o cache local
+    const fam = await this.db.selectFrom('families').select('data_reset_at').where('id', '=', ctx.familyId).executeTakeFirst();
+    const reset = !!since && !!fam?.data_reset_at && new Date(since) < new Date(fam.data_reset_at);
+    if (reset) since = null;
     const sinceSql = since ? since.replace('T', ' ').replace('Z', '') : null;
     const now = (await sql<{ n: string }>`SELECT NOW() AS n`.execute(this.db)).rows[0].n; // ISO (typeCast)
     const limit = q.limit ?? 500;
@@ -72,6 +76,7 @@ export class SyncController {
     return {
       serverTime: now,
       cursor,
+      reset,
       hasMore,
       transactions: transactions.map(({ updatedAtRaw, ...t }) => t),
       categories,

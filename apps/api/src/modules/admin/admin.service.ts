@@ -87,10 +87,6 @@ export class AdminService implements OnApplicationBootstrap {
     }));
   }
 
-  listFamilies() {
-    return this.db.selectFrom('families').select(['id', 'name']).where('deleted_at', 'is', null).orderBy('name').execute();
-  }
-
   async createUser(actorId: string, dto: CreateUserDto, meta: RequestMeta) {
     const email = dto.email.trim().toLowerCase();
     const exists = await this.db.selectFrom('users').select('id').where('email', '=', email).executeTakeFirst();

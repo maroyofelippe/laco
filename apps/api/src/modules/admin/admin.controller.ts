@@ -9,6 +9,7 @@ import {
   Injectable,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { InjectDb, type Db } from '../../db/database';
 import type { Role } from '../../db/types';
 import { FamiliesService } from '../families/families.service';
 import { AdminService } from './admin.service';
+import { FamilyAdminService } from './family-admin.service';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Ana' }) @IsString() @Length(2, 120) name: string;
@@ -30,6 +32,14 @@ export class CreateUserDto {
 
 export class AdminCreateFamilyDto {
   @ApiProperty({ example: 'Família Royo' }) @IsString() @Length(2, 120) name: string;
+}
+
+export class AdminUpdateMemberDto {
+  @ApiProperty({ enum: ['ADMIN', 'MEMBER', 'VIEWER'] }) @IsIn(['ADMIN', 'MEMBER', 'VIEWER']) role: Role;
+}
+
+export class ConfirmFamilyDto {
+  @ApiProperty({ description: 'Nome da família digitado de novo, para confirmar a operação' }) @IsString() @MaxLength(120) confirmName: string;
 }
 
 export class AdminAddMemberDto {
@@ -56,7 +66,7 @@ export class SystemAdminGuard implements CanActivate {
 @UseGuards(SystemAdminGuard)
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly admin: AdminService, private readonly familiesSvc: FamiliesService) {}
+  constructor(private readonly admin: AdminService, private readonly familiesSvc: FamiliesService, private readonly familyAdmin: FamilyAdminService) {}
 
   @Get('users')
   @ApiOperation({ summary: 'Lista os usuários do sistema' })
@@ -65,9 +75,43 @@ export class AdminController {
   }
 
   @Get('families')
-  @ApiOperation({ summary: 'Famílias disponíveis para incluir um novo usuário' })
+  @ApiOperation({ summary: 'Famílias com quantidade de pessoas e administradores (sem dados financeiros)' })
   families() {
-    return this.admin.listFamilies();
+    return this.familyAdmin.list();
+  }
+
+  @Get('families/:id')
+  @ApiOperation({ summary: 'Pessoas de uma família (sem dados financeiros)' })
+  family(@Param('id', ParseUUIDPipe) id: string) {
+    return this.familyAdmin.detail(id);
+  }
+
+  @Patch('families/:id/members/:userId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Muda o papel de uma pessoa (inclusive de administradores; máximo de 2)' })
+  async updateMember(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('userId', ParseUUIDPipe) userId: string, @Body() dto: AdminUpdateMemberDto, @Meta() meta: RequestMeta) {
+    await this.familiesSvc.adminUpdateMember(u.id, id, userId, dto.role, meta);
+  }
+
+  @Delete('families/:id/members/:userId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Tira a pessoa da família (o histórico é mantido)' })
+  async removeMember(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('userId', ParseUUIDPipe) userId: string, @Meta() meta: RequestMeta) {
+    await this.familiesSvc.adminRemoveMember(u.id, id, userId, meta);
+  }
+
+  @Post('families/:id/reset')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Apaga os dados financeiros e mantém família, pessoas e categorias (confirmar com o nome)' })
+  async resetFamily(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ConfirmFamilyDto, @Meta() meta: RequestMeta) {
+    await this.familyAdmin.reset(u.id, id, dto.confirmName, meta);
+  }
+
+  @Post('families/:id/delete')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Exclui a família definitivamente, com as contas de quem só participava dela (confirmar com o nome)' })
+  deleteFamily(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ConfirmFamilyDto, @Meta() meta: RequestMeta) {
+    return this.familyAdmin.remove(u.id, id, dto.confirmName, meta);
   }
 
   @Post('families')
