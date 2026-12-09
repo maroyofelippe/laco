@@ -22,6 +22,7 @@ import type { Role } from '../../db/types';
 import { FamiliesService } from '../families/families.service';
 import { AdminService } from './admin.service';
 import { FamilyAdminService } from './family-admin.service';
+import { MetricsService } from './metrics.service';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Ana' }) @IsString() @Length(2, 120) name: string;
@@ -66,7 +67,13 @@ export class SystemAdminGuard implements CanActivate {
 @UseGuards(SystemAdminGuard)
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly admin: AdminService, private readonly familiesSvc: FamiliesService, private readonly familyAdmin: FamilyAdminService) {}
+  constructor(private readonly admin: AdminService, private readonly familiesSvc: FamiliesService, private readonly familyAdmin: FamilyAdminService, private readonly metrics: MetricsService) {}
+
+  @Get('metrics')
+  @ApiOperation({ summary: 'Métricas da plataforma, só agregadas (valores em dinheiro a partir de 2 famílias com movimento no período)' })
+  platformMetrics() {
+    return this.metrics.platform(6);
+  }
 
   @Get('users')
   @ApiOperation({ summary: 'Lista os usuários do sistema' })
