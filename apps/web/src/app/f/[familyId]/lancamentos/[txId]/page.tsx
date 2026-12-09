@@ -7,6 +7,7 @@ import { moneyField, str } from '@/lib/actions';
 import { api, ApiError } from '@/lib/api';
 import { getFamily, getLookups } from '@/lib/family';
 import { date, isAdmin, money, TYPE_LABEL } from '@/lib/format';
+import { getSession } from '@/lib/server-session';
 import type { Tx } from '@/lib/types';
 
 const safeBack = (v: string | undefined, familyId: string) => (v && v.startsWith(`/f/${familyId}/`) ? v : `/f/${familyId}/lancamentos`);
@@ -61,14 +62,18 @@ export default async function EditTransactionPage({ params, searchParams }: { pa
   const { familyId, txId } = await params;
   const sp = await searchParams;
   const family = await getFamily(familyId);
-  if (!isAdmin(family.myRole)) notFound();
-  const [lookups, tx] = await Promise.all([
+  if (family.myRole === 'VIEWER') notFound();
+  const [lookups, tx, session] = await Promise.all([
     getLookups(familyId),
     api<Tx>(`/families/${familyId}/transactions/${txId}`).catch((e) => {
       if (e instanceof ApiError && e.status === 404) notFound();
       throw e;
     }),
+    getSession(),
   ]);
+  const admin = isAdmin(family.myRole);
+  // Membro só edita os próprios lançamentos (a API confere de novo)
+  if (!admin && tx.member?.id !== session?.user.id) notFound();
   const back = safeBack(sp.back, familyId);
   // Transferências e pagamentos de fatura: só descrição e observações
   const locked = !!tx.transferGroupId || tx.type === 'CARD_PAYMENT';
@@ -116,10 +121,12 @@ export default async function EditTransactionPage({ params, searchParams }: { pa
                   {kind === 'EXPENSE' && <optgroup label="Cartões">{lookups.cards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.name}</option>)}</optgroup>}
                 </select>
               </div>
-              <div>
-                <label className="label" htmlFor="e-memberUserId">Membro</label>
-                <select className="input" id="e-memberUserId" name="memberUserId" defaultValue={tx.member?.id ?? ''}>{lookups.members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}</select>
-              </div>
+              {admin && (
+                <div>
+                  <label className="label" htmlFor="e-memberUserId">Membro</label>
+                  <select className="input" id="e-memberUserId" name="memberUserId" defaultValue={tx.member?.id ?? ''}>{lookups.members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}</select>
+                </div>
+              )}
               <div>
                 <label className="label" htmlFor="e-status">Situação</label>
                 <select className="input" id="e-status" name="status" defaultValue={tx.status}><option value="CLEARED">Efetivado</option><option value="PENDING">Pendente</option></select>

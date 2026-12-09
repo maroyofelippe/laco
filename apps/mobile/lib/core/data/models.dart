@@ -7,31 +7,34 @@ bool _b(Object? v) => v == true || v == 1;
 int _i(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 class UserInfo {
-  const UserInfo({required this.id, required this.name, required this.email, this.mustChangePassword = false});
+  const UserInfo({required this.id, required this.name, required this.email, this.mustChangePassword = false, this.isAdmin = false});
   final String id;
   final String name;
   final String email;
 
+  /// Administrador do sistema: não participa de famílias e usa só o painel web.
+  final bool isAdmin;
+
   /// Entrou com senha provisória: a API só libera o resto depois da troca (POST /me/password).
   final bool mustChangePassword;
   factory UserInfo.fromJson(Map<String, dynamic> j) =>
-      UserInfo(id: _s(j['id']), name: _s(j['name']), email: _s(j['email']), mustChangePassword: j['mustChangePassword'] == true);
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email, 'mustChangePassword': mustChangePassword};
-  UserInfo copyWith({bool? mustChangePassword}) => UserInfo(id: id, name: name, email: email, mustChangePassword: mustChangePassword ?? this.mustChangePassword);
+      UserInfo(id: _s(j['id']), name: _s(j['name']), email: _s(j['email']), mustChangePassword: j['mustChangePassword'] == true, isAdmin: j['isAdmin'] == true);
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email, 'mustChangePassword': mustChangePassword, 'isAdmin': isAdmin};
+  UserInfo copyWith({bool? mustChangePassword}) => UserInfo(id: id, name: name, email: email, mustChangePassword: mustChangePassword ?? this.mustChangePassword, isAdmin: isAdmin);
 }
 
 class FamilyRef {
   const FamilyRef({required this.id, required this.name, required this.role});
   final String id;
   final String name;
-  final String role; // OWNER | ADMIN | MEMBER | VIEWER
+  final String role; // ADMIN | MEMBER | VIEWER
   bool get canWrite => role != 'VIEWER';
-  bool get isAdmin => role == 'OWNER' || role == 'ADMIN';
+  bool get isAdmin => role == 'ADMIN';
   factory FamilyRef.fromJson(Map<String, dynamic> j) => FamilyRef(id: _s(j['id']), name: _s(j['name']), role: _s(j['role'] ?? j['myRole']));
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'role': role};
 }
 
-const roleLabels = {'OWNER': 'Titular', 'ADMIN': 'Administrador(a)', 'MEMBER': 'Membro', 'VIEWER': 'Leitor(a)'};
+const roleLabels = {'ADMIN': 'Administrador(a)', 'MEMBER': 'Membro', 'VIEWER': 'Leitor(a)'};
 
 class Category {
   const Category({required this.id, required this.name, required this.kind, this.parentId, this.color, this.isSystem = false, this.isActive = true});

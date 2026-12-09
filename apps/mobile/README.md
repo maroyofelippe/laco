@@ -90,7 +90,7 @@ storeFile=C:/Users/<você>/.laco/laco-release.jks
 
 **Gerar:**
 
-1. Suba `version` no `pubspec.yaml` (ex.: `0.2.0+2` → `0.2.1+3`). O número depois do `+` precisa crescer a cada APK distribuído.
+1. Suba `version` no `pubspec.yaml` (ex.: `0.3.0+3` → `0.3.1+4`). O número depois do `+` precisa crescer a cada APK distribuído.
 2. Na pasta `apps/mobile`:
 
    ```bash
@@ -166,7 +166,9 @@ O app **não** pede câmera, galeria, arquivos ou localização:
 
 ## Telas
 
-- **Abertura, entrar, escolher/criar família, aceitar convite** (link `laco://convite/<token>`). Não há cadastro pelo app: quem administra a família cria a conta no painel web (a rota `POST /auth/register` continua na API).
+- **Abertura, entrar, família e convite.** Não há cadastro nem criação de família pelo app: famílias são criadas pelo administrador do sistema, e a pessoa convidada cria a conta pelo link do convite no navegador (`<painel>/convite?token=...`). Quem já tem conta e ainda não tem família cola esse link (ou o código `inv_...`) na tela de família do app.
+- **Perfis no app:** leitores não entram (a API recusa o login com `VIEWER_WEB_ONLY` e o app mostra o aviso); o administrador do sistema vê só um aviso para usar o painel web; membros editam e excluem só os próprios lançamentos e lançam sempre em nome próprio.
+- **Reset de dados:** quando o administrador do sistema reseta a família, a sincronização devolve `reset: true` e o app descarta os lançamentos guardados no aparelho antes de recarregar.
 - **Criar sua senha**: conta criada com senha provisória cai nesta tela logo depois de entrar e só segue para o app depois da troca (`POST /me/password`).
 - **Início**: "Como está o mês da família?", entradas × saídas, limites combinados, vencimentos, atalhos.
 - **Lançamentos**: busca, filtros, pendentes de envio; formulário com categoria obrigatória, parcelado, recorrente, membro, conta ou cartão; detalhe com anexos; edição com escopo para parcelas.

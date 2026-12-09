@@ -264,7 +264,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                               },
                       ),
                       _FieldTile(icon: Icons.event_outlined, label: _installments ? 'Data da compra' : 'Data', value: Dates.format(_date), onTap: transferLocked ? null : () => _pickDate()),
-                      if (lk.activeMembers.length > 1)
+                      // Só o administrador lança em nome de outra pessoa
+                      if (lk.activeMembers.length > 1 && (ref.watch(currentFamilyProvider)?.isAdmin ?? false))
                         _FieldTile(
                           icon: Icons.person_outline,
                           label: 'Quem',

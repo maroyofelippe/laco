@@ -110,14 +110,6 @@ class SessionController extends AsyncNotifier<SessionState> {
     return fam;
   }
 
-  Future<FamilyRef> createFamily(String name) async {
-    final res = await ref.read(apiClientProvider).post<Map<String, dynamic>>('/families', body: {'name': name.trim()});
-    final fam = FamilyRef.fromJson(res);
-    await refreshFamilies();
-    await selectFamily(fam.id);
-    return fam;
-  }
-
   Future<void> logout() async {
     final tokens = ref.read(tokenStoreProvider);
     final rt = await tokens.refreshToken();
