@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { InjectDb, type Db } from '../db/database';
+import { setFamilyScope } from '../db/scope';
 import type { Role } from '../db/types';
 import { ALLOW_PENDING_PASSWORD, atLeast, IS_PUBLIC, MIN_ROLE, type AppRequest } from './context';
 import { Errors } from './errors';
@@ -67,6 +68,8 @@ export class FamilyGuard implements CanActivate {
     }
 
     req.family = { familyId, userId: req.user.id, role: member.role };
+    // Daqui em diante o banco só mostra e só aceita linhas desta família (RLS)
+    setFamilyScope(familyId);
 
     const min = this.reflector.getAllAndOverride<Role | undefined>(MIN_ROLE, [ctx.getHandler(), ctx.getClass()]);
     if (min && !atLeast(member.role, min)) {

@@ -5,6 +5,7 @@ import { atLeast, MAX_FAMILY_ADMINS, type AuthUser, type Client, type FamilyCont
 import { Errors } from '../../common/errors';
 import { newId, randomToken, sha256 } from '../../common/util';
 import { InjectDb, type Db } from '../../db/database';
+import { withoutFamilyScope } from '../../db/scope';
 import type { Role } from '../../db/types';
 import { AuthService } from '../auth/auth.service';
 import { DEFAULT_CATEGORIES } from './default-categories';
@@ -177,7 +178,8 @@ export class FamiliesService {
       .where('m.status', '<>', 'REMOVED')
       .executeTakeFirst();
     if (already) throw Errors.conflict('ALREADY_MEMBER', 'Esta pessoa já faz parte da família.');
-    if (person) await this.assertNoOtherFamily(this.db, person.id, ctx.familyId);
+    // Olha as outras famílias de propósito: fora do escopo da família (RLS)
+    if (person) await withoutFamilyScope(() => this.assertNoOtherFamily(this.db, person.id, ctx.familyId));
 
     const token = `inv_${randomToken(24)}`;
     const id = newId();
