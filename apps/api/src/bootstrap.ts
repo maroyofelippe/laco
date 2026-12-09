@@ -8,6 +8,7 @@ import { AppModule } from './app.module';
 import { Errors } from './common/errors';
 import { translateConstraint } from './common/validation-messages';
 import { config } from './config';
+import { runInRequestScope } from './db/scope';
 
 type VErr = { property: string; constraints?: Record<string, string>; children?: VErr[] };
 function flattenError(e: VErr): { field: string; message: string }[] {
@@ -20,6 +21,8 @@ export function configureApp(app: INestApplication) {
   const express = app as NestExpressApplication;
   express.set('trust proxy', 1);
   express.disable('x-powered-by');
+  // Primeiro da cadeia: cada requisição tem o próprio escopo de família (RLS)
+  app.use((_req: unknown, _res: unknown, next: () => void) => runInRequestScope(next));
   app.use(helmet());
   app.enableCors({ origin: config.corsOrigins, credentials: false, exposedHeaders: ['Idempotent-Replayed'] });
   app.setGlobalPrefix('api');
