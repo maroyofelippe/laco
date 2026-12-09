@@ -32,12 +32,16 @@ class TransactionDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final fam = ref.watch(currentFamilyProvider);
     final txn = ref.watch(transactionProvider(id));
+    final me = ref.watch(sessionProvider).valueOrNull?.user?.id;
+    // Membro altera e exclui só os próprios lançamentos; o administrador da família, todos
+    final t0 = txn.valueOrNull;
+    final canEdit = t0 != null && (fam?.canWrite ?? false) && ((fam?.isAdmin ?? false) || t0.memberId == me);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lançamento'),
         backgroundColor: context.laco.fundo,
         actions: [
-          if ((fam?.canWrite ?? false) && txn.valueOrNull != null) ...[
+          if (canEdit) ...[
             IconButton(tooltip: 'Editar', onPressed: () => context.push('/lancamento/$id/editar'), icon: const Icon(Icons.edit_outlined)),
             IconButton(tooltip: 'Excluir', onPressed: () => _delete(context, ref, txn.value!), icon: const Icon(Icons.delete_outline)),
           ],

@@ -125,6 +125,9 @@ class SyncEngine {
     var total = 0;
     for (var page = 0; page < 40; page++) {
       final res = await api.get<Map<String, dynamic>>('/families/$familyId/sync/changes', query: {'since': cursor, 'limit': 500});
+      // Dados da família resetados pelo administrador do sistema: o cache local inteiro fica obsoleto
+      final wasReset = res['reset'] == true;
+      if (wasReset) await db.db.delete('transactions', where: 'family_id = ? AND pending = 0', whereArgs: [familyId]);
       final list = (res['transactions'] as List? ?? const []).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
       final pendingIds = (await db.db.query('transactions', columns: ['id'], where: 'pending = 1')).map((r) => r['id'] as String).toSet();
       await db.db.transaction((tx) async {
@@ -146,7 +149,7 @@ class SyncEngine {
         cards: maps('cards').map(CardInfo.fromJson).toList(),
         accounts: maps('accounts').map(Account.fromJson).toList(),
         members: maps('members').map(Member.fromJson).toList(),
-        replace: firstSync && page == 0,
+        replace: (firstSync || wasReset) && page == 0,
       );
       cursor = res['cursor'] as String?;
       if (cursor != null) await db.putJson(cursorKey, cursor);

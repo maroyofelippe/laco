@@ -8,6 +8,7 @@ import { moneyField, runAction, str } from '@/lib/actions';
 import { api } from '@/lib/api';
 import { getFamily, getLookups } from '@/lib/family';
 import { date, isAdmin, money, monthRange, todayISO, TYPE_LABEL } from '@/lib/format';
+import { getSession } from '@/lib/server-session';
 import type { TxPage } from '@/lib/types';
 
 async function createTx(fd: FormData) {
@@ -47,13 +48,17 @@ export default async function TransactionsPage({ params, searchParams }: { param
   const sp = await searchParams;
   const def = monthRange();
   const f = { from: sp.from || def.from, to: sp.to || def.to, categoryId: sp.categoryId, memberId: sp.memberId, accountId: sp.accountId, cardId: sp.cardId, type: sp.type, q: sp.q };
-  const [family, lookups, page] = await Promise.all([
+  const [family, lookups, page, session] = await Promise.all([
     getFamily(familyId),
     getLookups(familyId),
     api<TxPage>(`/families/${familyId}/transactions`, { query: { ...f, limit: 25, cursor: sp.cursor } }),
+    getSession(),
   ]);
+  const me = session?.user.id;
+  const admin = isAdmin(family.myRole);
   const canWrite = family.myRole !== 'VIEWER';
-  const canEdit = isAdmin(family.myRole);
+  // Membro altera e exclui só os próprios lançamentos (a API confere de novo)
+  const canEdit = (t: { member: { id: string } | null }) => canWrite && (admin || t.member?.id === me);
   const back = `/f/${familyId}/lancamentos?${new URLSearchParams(Object.entries({ ...f, cursor: sp.cursor }).filter(([, v]) => v) as [string, string][]).toString()}`;
   const nextHref = page.nextCursor ? `${back.replace(/&?cursor=[^&]*/, '')}&cursor=${page.nextCursor}` : null;
   const expenseCats = lookups.categories.filter((c) => c.kind === 'EXPENSE');
@@ -121,12 +126,12 @@ export default async function TransactionsPage({ params, searchParams }: { param
                         <td className={`whitespace-nowrap text-right font-medium tabular ${negative ? 'text-despesa' : 'text-receita'}`}>{negative ? '−' : '+'} {money(t.amount)}</td>
                         <td className="text-right">
                           <div className="flex items-center justify-end gap-1">
-                            {canEdit && (
+                            {canEdit(t) && (
                               <Link href={`/f/${familyId}/lancamentos/${t.id}?back=${encodeURIComponent(back)}`} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-enfase transition hover:bg-areia" aria-label={`Editar ${t.description}`}>
                                 <PencilIcon /> Editar
                               </Link>
                             )}
-                            {canWrite && (
+                            {canEdit(t) && (
                               <form action={deleteTx}>
                                 <input type="hidden" name="familyId" value={familyId} />
                                 <input type="hidden" name="id" value={t.id} />
@@ -189,10 +194,13 @@ export default async function TransactionsPage({ params, searchParams }: { param
                   <span className="text-apoio">meses</span>
                 </div>
               </div>
-              <div>
-                <label className="label" htmlFor="nt-memberUserId">Membro</label>
-                <select className="input" id="nt-memberUserId" name="memberUserId">{lookups.members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}</select>
-              </div>
+              {/* Só o administrador lança em nome de outra pessoa; o membro lança sempre em nome próprio */}
+              {admin && (
+                <div>
+                  <label className="label" htmlFor="nt-memberUserId">Membro</label>
+                  <select className="input" id="nt-memberUserId" name="memberUserId" defaultValue={me}>{lookups.members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}</select>
+                </div>
+              )}
               <SubmitButton className="btn w-full">Salvar lançamento</SubmitButton>
               <p className="text-xs text-apoio">Parcelado: o valor informado é o total e só vale para despesas. Repetir: o valor cheio é lançado em cada mês, no mesmo dia (ex.: aluguel, assinatura).</p>
             </form>
