@@ -1,13 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { config } from '../../config';
 import { AuditService } from '../../common/audit.service';
-import { atLeast, type AuthUser, type FamilyContext, type RequestMeta } from '../../common/context';
+import { atLeast, MAX_FAMILY_ADMINS, type AuthUser, type Client, type FamilyContext, type RequestMeta } from '../../common/context';
 import { Errors } from '../../common/errors';
 import { newId, randomToken, sha256 } from '../../common/util';
 import { InjectDb, type Db } from '../../db/database';
 import type { Role } from '../../db/types';
+import { AuthService } from '../auth/auth.service';
 import { DEFAULT_CATEGORIES } from './default-categories';
-import type { CreateInvitationDto, SetPermissionsDto, UpdateMemberDto } from './families.dto';
+import type { CreateInvitationDto, InvitationSignupDto, SetPermissionsDto, UpdateMemberDto } from './families.dto';
 
 const INVITE_DAYS = 7;
 const sqlTs = (d: Date) => d.toISOString().slice(0, 23).replace('T', ' ');
@@ -15,13 +16,18 @@ const sqlTs = (d: Date) => d.toISOString().slice(0, 23).replace('T', ' ');
 @Injectable()
 export class FamiliesService {
   private readonly logger = new Logger('Families');
-  constructor(@InjectDb() private readonly db: Db, private readonly audit: AuditService) {}
+  constructor(@InjectDb() private readonly db: Db, private readonly audit: AuditService, private readonly auth: AuthService) {}
 
-  async create(user: AuthUser, name: string, meta: RequestMeta) {
+  /** Criação livre de família foi desativada: quem cria é o administrador do sistema (/admin/families). */
+  create(): never {
+    throw Errors.forbidden('Famílias são criadas pelo administrador do sistema.', 'FAMILY_CREATION_RESTRICTED');
+  }
+
+  /** Cria a família com as categorias padrão, sem membros (usado pelo administrador do sistema). */
+  async createBySystemAdmin(actorId: string, name: string, meta: RequestMeta) {
     const familyId = newId();
     await this.db.transaction().execute(async (trx) => {
-      await trx.insertInto('families').values({ id: familyId, name: name.trim(), created_by: user.id }).execute();
-      await trx.insertInto('family_members').values({ family_id: familyId, user_id: user.id, role: 'OWNER' }).execute();
+      await trx.insertInto('families').values({ id: familyId, name: name.trim(), created_by: actorId }).execute();
       for (const c of DEFAULT_CATEGORIES) {
         const parentId = newId();
         await trx
@@ -35,9 +41,17 @@ export class FamiliesService {
             .execute();
         }
       }
-      await this.audit.log({ familyId, actorUserId: user.id, action: 'family.create', entityType: 'family', entityId: familyId, diff: { name }, meta }, trx);
+      await this.audit.log({ familyId, actorUserId: actorId, action: 'family.create', entityType: 'family', entityId: familyId, diff: { name }, meta }, trx);
     });
-    return this.get({ familyId, userId: user.id, role: 'OWNER' });
+    return { id: familyId, name: name.trim() };
+  }
+
+  /** Inclui uma pessoa já cadastrada na família (administrador do sistema). */
+  async addExistingUser(actorId: string, familyId: string, userId: string, role: Role, meta: RequestMeta) {
+    await this.db.transaction().execute(async (trx) => {
+      await this.addMemberInTx(trx, familyId, userId, role);
+      await this.audit.log({ familyId, actorUserId: actorId, action: 'admin.member_add', entityType: 'member', entityId: userId, diff: { role }, meta }, trx);
+    });
   }
 
   async get(ctx: FamilyContext) {
@@ -76,8 +90,10 @@ export class FamiliesService {
 
   async updateMember(ctx: FamilyContext, userId: string, dto: UpdateMemberDto, meta: RequestMeta) {
     const target = await this.member(ctx.familyId, userId);
-    this.assertCanManage(ctx, target.role, dto.role);
+    this.assertCanManage(ctx, userId, target.role);
     await this.db.transaction().execute(async (trx) => {
+      await this.lockFamily(trx, ctx.familyId);
+      if (dto.role === 'ADMIN' && target.role !== 'ADMIN') await this.assertAdminSlot(trx, ctx.familyId);
       await trx
         .updateTable('family_members')
         .set({
@@ -88,7 +104,7 @@ export class FamiliesService {
         .where('family_id', '=', ctx.familyId)
         .where('user_id', '=', userId)
         .execute();
-      await this.assertHasOwner(trx, ctx.familyId);
+      await this.assertHasAdmin(trx, ctx.familyId);
       await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'member.update', entityType: 'member', entityId: userId, diff: { before: { role: target.role, status: target.status }, after: dto }, meta }, trx);
     });
     return (await this.listMembers(ctx)).find((m) => m.userId === userId);
@@ -99,12 +115,13 @@ export class FamiliesService {
     const leaving = userId === ctx.userId;
     if (!leaving) {
       if (!atLeast(ctx.role, 'ADMIN')) throw Errors.forbidden();
-      this.assertCanManage(ctx, target.role);
+      this.assertCanManage(ctx, userId, target.role);
     }
     await this.db.transaction().execute(async (trx) => {
+      await this.lockFamily(trx, ctx.familyId);
       await trx.updateTable('family_members').set({ status: 'REMOVED' }).where('family_id', '=', ctx.familyId).where('user_id', '=', userId).execute();
       await trx.deleteFrom('member_resource_permissions').where('family_id', '=', ctx.familyId).where('user_id', '=', userId).execute();
-      await this.assertHasOwner(trx, ctx.familyId);
+      await this.assertHasAdmin(trx, ctx.familyId);
       await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: leaving ? 'member.leave' : 'member.remove', entityType: 'member', entityId: userId, meta }, trx);
     });
   }
@@ -148,7 +165,9 @@ export class FamiliesService {
   // ------------------------------------------------------------- Convites
   async invite(ctx: FamilyContext, dto: CreateInvitationDto, meta: RequestMeta) {
     const email = dto.email.trim().toLowerCase();
-    if (dto.role === 'ADMIN' && ctx.role !== 'OWNER') throw Errors.forbidden('Somente o titular pode convidar administradores.');
+    if (dto.role === 'ADMIN') await this.assertAdminSlot(this.db, ctx.familyId);
+    const person = await this.db.selectFrom('users').select(['id', 'is_admin']).where('email', '=', email).executeTakeFirst();
+    if (person?.is_admin) throw Errors.unprocessable('SYSTEM_ADMIN_NOT_MEMBER', 'O administrador do sistema não participa de famílias.');
     const already = await this.db
       .selectFrom('family_members as m')
       .innerJoin('users as u', 'u.id', 'm.user_id')
@@ -158,6 +177,7 @@ export class FamiliesService {
       .where('m.status', '<>', 'REMOVED')
       .executeTakeFirst();
     if (already) throw Errors.conflict('ALREADY_MEMBER', 'Esta pessoa já faz parte da família.');
+    if (person) await this.assertNoOtherFamily(this.db, person.id, ctx.familyId);
 
     const token = `inv_${randomToken(24)}`;
     const id = newId();
@@ -200,28 +220,48 @@ export class FamiliesService {
     await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'invitation.revoke', entityType: 'invitation', entityId: id, meta });
   }
 
+  /** Aceita o convite com uma conta já existente (o e-mail precisa ser o convidado). */
   async accept(user: AuthUser, token: string, meta: RequestMeta) {
+    const inv = await this.pendingInvitation(token);
+    if (inv.email !== user.email.toLowerCase()) {
+      throw Errors.forbidden('Este convite foi enviado para outro e-mail.', 'INVITATION_EMAIL_MISMATCH');
+    }
+    await this.db.transaction().execute((trx) => this.join(trx, inv, user.id, meta));
+    return this.get({ familyId: inv.family_id, userId: user.id, role: inv.role });
+  }
+
+  /**
+   * Cria a conta pelo link do convite (sem cadastro aberto, é assim que a pessoa convidada entra).
+   * O convite só vale para a família em que foi gerado e para o e-mail convidado.
+   */
+  async signupByInvitation(dto: InvitationSignupDto, meta: RequestMeta) {
+    const inv = await this.pendingInvitation(dto.token);
+    const client: Client = dto.client ?? 'WEB';
+    if (inv.role === 'VIEWER' && client !== 'WEB') {
+      throw Errors.forbidden('O acesso de leitor é pelo painel web. Abra o convite no navegador.', 'VIEWER_WEB_ONLY');
+    }
+    const userId = await this.db.transaction().execute(async (trx) => {
+      const id = await this.auth.createAccount({ name: dto.name, email: inv.email, password: dto.password }, meta, trx);
+      await this.join(trx, inv, id, meta);
+      return id;
+    });
+    return this.auth.issueSession(userId, client, null);
+  }
+
+  private async pendingInvitation(token: string) {
     const inv = await this.db.selectFrom('family_invitations').selectAll().where('token_hash', '=', sha256(token)).executeTakeFirst();
     if (!inv || inv.status !== 'PENDING') throw Errors.notFound('Convite');
     if (new Date(inv.expires_at) < new Date()) {
       await this.db.updateTable('family_invitations').set({ status: 'EXPIRED' as never }).where('id', '=', inv.id).execute();
       throw Errors.unprocessable('INVITATION_EXPIRED', 'Este convite expirou. Peça um novo.');
     }
-    if (inv.email !== user.email.toLowerCase()) {
-      throw Errors.forbidden('Este convite foi enviado para outro e-mail.', 'INVITATION_EMAIL_MISMATCH');
-    }
-    await this.db.transaction().execute(async (trx) => {
-      const existing = await trx.selectFrom('family_members').select('status').where('family_id', '=', inv.family_id).where('user_id', '=', user.id).executeTakeFirst();
-      if (existing && existing.status !== 'REMOVED') throw Errors.conflict('ALREADY_MEMBER', 'Você já faz parte desta família.');
-      if (existing) {
-        await trx.updateTable('family_members').set({ status: 'ACTIVE', role: inv.role }).where('family_id', '=', inv.family_id).where('user_id', '=', user.id).execute();
-      } else {
-        await trx.insertInto('family_members').values({ family_id: inv.family_id, user_id: user.id, role: inv.role }).execute();
-      }
-      await trx.updateTable('family_invitations').set({ status: 'ACCEPTED' as never, accepted_by: user.id }).where('id', '=', inv.id).execute();
-      await this.audit.log({ familyId: inv.family_id, actorUserId: user.id, action: 'invitation.accept', entityType: 'invitation', entityId: inv.id, meta }, trx);
-    });
-    return this.get({ familyId: inv.family_id, userId: user.id, role: inv.role });
+    return inv;
+  }
+
+  private async join(trx: Db, inv: { id: string; family_id: string; role: Role }, userId: string, meta: RequestMeta) {
+    await this.addMemberInTx(trx, inv.family_id, userId, inv.role);
+    await trx.updateTable('family_invitations').set({ status: 'ACCEPTED' as never, accepted_by: userId }).where('id', '=', inv.id).execute();
+    await this.audit.log({ familyId: inv.family_id, actorUserId: userId, action: 'invitation.accept', entityType: 'invitation', entityId: inv.id, meta }, trx);
   }
 
   // -------------------------------------------------------------- Regras
@@ -237,21 +277,78 @@ export class FamiliesService {
     return m;
   }
 
-  /** ADMIN não mexe em OWNER nem promove a OWNER; só OWNER define OWNER. */
-  private assertCanManage(ctx: FamilyContext, targetRole: Role, newRole?: Role) {
-    if (ctx.role === 'OWNER') return;
-    if (targetRole === 'OWNER' || newRole === 'OWNER') throw Errors.forbidden('Somente o titular pode alterar titulares.');
-    if (newRole === 'ADMIN' || targetRole === 'ADMIN') throw Errors.forbidden('Somente o titular pode gerenciar administradores.');
+  /** O administrador familiar gerencia membros e leitores; outro administrador só o administrador do sistema. */
+  private assertCanManage(ctx: FamilyContext, targetUserId: string, targetRole: Role) {
+    if (targetRole === 'ADMIN' && targetUserId !== ctx.userId) {
+      throw Errors.forbidden('Um administrador da família não altera outro administrador. Fale com o administrador do sistema.', 'ADMIN_PROTECTED');
+    }
   }
 
-  private async assertHasOwner(trx: Db, familyId: string) {
-    const owner = await trx
+  /** Inclui a pessoa na família dentro de uma transação, aplicando todas as regras de participação. */
+  async addMemberInTx(trx: Db, familyId: string, userId: string, role: Role) {
+    await this.lockFamily(trx, familyId);
+    await this.assertCanJoin(trx, userId, familyId);
+    if (role === 'ADMIN') await this.assertAdminSlot(trx, familyId);
+    await this.upsertMembership(trx, familyId, userId, role);
+  }
+
+  /** Serializa mudanças de participação da mesma família (contagem de administradores). */
+  private async lockFamily(trx: Db, familyId: string) {
+    const f = await trx.selectFrom('families').select('id').where('id', '=', familyId).where('deleted_at', 'is', null).forUpdate().executeTakeFirst();
+    if (!f) throw Errors.notFound('Família');
+  }
+
+  private async assertAdminSlot(db: Db, familyId: string) {
+    const r = await db
+      .selectFrom('family_members')
+      .select((eb) => eb.fn.countAll<number>().as('n'))
+      .where('family_id', '=', familyId)
+      .where('role', '=', 'ADMIN')
+      .where('status', '<>', 'REMOVED')
+      .executeTakeFirstOrThrow();
+    if (Number(r.n) >= MAX_FAMILY_ADMINS) {
+      throw Errors.unprocessable('ADMIN_LIMIT', `A família já tem ${MAX_FAMILY_ADMINS} administradores, o máximo permitido.`);
+    }
+  }
+
+  private async assertHasAdmin(trx: Db, familyId: string) {
+    const admin = await trx
       .selectFrom('family_members')
       .select('user_id')
       .where('family_id', '=', familyId)
-      .where('role', '=', 'OWNER')
+      .where('role', '=', 'ADMIN')
       .where('status', '=', 'ACTIVE')
       .executeTakeFirst();
-    if (!owner) throw Errors.unprocessable('LAST_OWNER', 'A família precisa de ao menos um titular ativo.');
+    if (!admin) throw Errors.unprocessable('LAST_ADMIN', 'A família precisa de ao menos um administrador ativo.');
+  }
+
+  /** Cada pessoa pertence a uma única família (também garantido por índice único no banco). */
+  private async assertNoOtherFamily(db: Db, userId: string, familyId: string) {
+    const other = await db
+      .selectFrom('family_members')
+      .select('family_id')
+      .where('user_id', '=', userId)
+      .where('status', '<>', 'REMOVED')
+      .where('family_id', '<>', familyId)
+      .executeTakeFirst();
+    if (other) throw Errors.conflict('ALREADY_IN_FAMILY', 'Esta pessoa já participa de outra família. Cada pessoa pertence a uma única família.');
+  }
+
+  private async assertCanJoin(trx: Db, userId: string, familyId: string) {
+    const u = await trx.selectFrom('users').select('is_admin').where('id', '=', userId).executeTakeFirst();
+    if (!u) throw Errors.notFound('Usuário');
+    if (u.is_admin) throw Errors.unprocessable('SYSTEM_ADMIN_NOT_MEMBER', 'O administrador do sistema não participa de famílias.');
+    await this.assertNoOtherFamily(trx, userId, familyId);
+    const existing = await trx.selectFrom('family_members').select('status').where('family_id', '=', familyId).where('user_id', '=', userId).executeTakeFirst();
+    if (existing && existing.status !== 'REMOVED') throw Errors.conflict('ALREADY_MEMBER', 'Esta pessoa já faz parte desta família.');
+  }
+
+  private async upsertMembership(trx: Db, familyId: string, userId: string, role: Role) {
+    const existing = await trx.selectFrom('family_members').select('status').where('family_id', '=', familyId).where('user_id', '=', userId).executeTakeFirst();
+    if (existing) {
+      await trx.updateTable('family_members').set({ status: 'ACTIVE', role }).where('family_id', '=', familyId).where('user_id', '=', userId).execute();
+    } else {
+      await trx.insertInto('family_members').values({ family_id: familyId, user_id: userId, role }).execute();
+    }
   }
 }

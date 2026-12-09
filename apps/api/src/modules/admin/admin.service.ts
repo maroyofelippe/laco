@@ -8,6 +8,7 @@ import { Errors } from '../../common/errors';
 import { newId, randomToken, sha256 } from '../../common/util';
 import { InjectDb, type Db } from '../../db/database';
 import { ARGON } from '../auth/auth.service';
+import { FamiliesService } from '../families/families.service';
 import type { CreateUserDto } from './admin.controller';
 
 const sqlTs = (d: Date) => d.toISOString().slice(0, 23).replace('T', ' ');
@@ -15,7 +16,7 @@ const sqlTs = (d: Date) => d.toISOString().slice(0, 23).replace('T', ' ');
 @Injectable()
 export class AdminService implements OnApplicationBootstrap {
   private readonly logger = new Logger('Admin');
-  constructor(@InjectDb() private readonly db: Db, private readonly audit: AuditService) {}
+  constructor(@InjectDb() private readonly db: Db, private readonly audit: AuditService, private readonly families: FamiliesService) {}
 
   /** Garante o administrador inicial (ADMIN_EMAIL / ADMIN_PASSWORD). Nunca altera a senha de quem já existe. */
   async onApplicationBootstrap() {
@@ -25,6 +26,11 @@ export class AdminService implements OnApplicationBootstrap {
       const user = await this.db.selectFrom('users').select(['id', 'is_admin']).where('email', '=', email).executeTakeFirst();
       if (user) {
         if (!user.is_admin) {
+          const member = await this.db.selectFrom('family_members').select('family_id').where('user_id', '=', user.id).where('status', '<>', 'REMOVED').executeTakeFirst();
+          if (member) {
+            this.logger.warn(`ADMIN_EMAIL=${email} participa de uma família e não pode ser administrador do sistema: use uma conta própria`);
+            return;
+          }
           await this.db.updateTable('users').set({ is_admin: true }).where('id', '=', user.id).execute();
           this.logger.log(`${email} promovido a administrador do sistema`);
         }
@@ -108,9 +114,7 @@ export class AdminService implements OnApplicationBootstrap {
           status: 'PENDING',
         })
         .execute();
-      if (dto.familyId) {
-        await trx.insertInto('family_members').values({ family_id: dto.familyId, user_id: id, role: dto.role ?? 'MEMBER' }).execute();
-      }
+      if (dto.familyId) await this.families.addMemberInTx(trx, dto.familyId, id, dto.role ?? 'MEMBER');
       await trx
         .insertInto('user_tokens')
         .values({ id: newId(), user_id: id, purpose: 'ACTIVATION', token_hash: sha256(token), expires_at: sqlTs(expiresAt), created_by: actorId })
@@ -174,24 +178,24 @@ export class AdminService implements OnApplicationBootstrap {
       return;
     }
 
-    // Família com outras pessoas não pode ficar sem titular
+    // Família com outras pessoas não pode ficar sem administrador
     const orphan = await this.db
       .selectFrom('family_members as m')
       .innerJoin('families as f', 'f.id', 'm.family_id')
       .select('f.name')
       .where('m.user_id', '=', userId)
-      .where('m.role', '=', 'OWNER')
+      .where('m.role', '=', 'ADMIN')
       .where('m.status', '=', 'ACTIVE')
       .where('f.deleted_at', 'is', null)
       .where(({ not, exists, selectFrom }) =>
-        not(exists(selectFrom('family_members as o').select('o.user_id').whereRef('o.family_id', '=', 'm.family_id').where('o.role', '=', 'OWNER').where('o.status', '=', 'ACTIVE').where('o.user_id', '<>', userId))),
+        not(exists(selectFrom('family_members as o').select('o.user_id').whereRef('o.family_id', '=', 'm.family_id').where('o.role', '=', 'ADMIN').where('o.status', '=', 'ACTIVE').where('o.user_id', '<>', userId))),
       )
       .where(({ exists, selectFrom }) =>
         exists(selectFrom('family_members as x').select('x.user_id').whereRef('x.family_id', '=', 'm.family_id').where('x.status', '=', 'ACTIVE').where('x.user_id', '<>', userId)),
       )
       .executeTakeFirst();
     if (orphan) {
-      throw Errors.unprocessable('LAST_OWNER', `${user.name} é a única pessoa titular da família "${orphan.name}". Torne outra pessoa titular antes de remover.`);
+      throw Errors.unprocessable('LAST_ADMIN', `${user.name} é o único administrador da família "${orphan.name}". Defina outro administrador antes de remover.`);
     }
 
     const now = sqlTs(new Date());

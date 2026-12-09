@@ -392,7 +392,7 @@ export class TransactionsService {
     await this.assertVisible(ctx, t);
     // MEMBER edita apenas os próprios lançamentos (criados por ele ou atribuídos a ele)
     if (!atLeast(ctx.role, 'ADMIN') && t.created_by !== ctx.userId && t.member_user_id !== ctx.userId) {
-      throw Errors.forbidden('Você só pode alterar seus próprios lançamentos.');
+      throw Errors.forbidden('Você só pode alterar seus próprios lançamentos.', 'OWN_TRANSACTIONS_ONLY');
     }
     if (t.account_id) await this.vis.assertAccount(ctx, t.account_id, true);
     if (t.card_id) await this.vis.assertCard(ctx, t.card_id, true);
@@ -438,6 +438,8 @@ export class TransactionsService {
 
   private async resolveMember(ctx: FamilyContext, memberUserId?: string) {
     if (!memberUserId || memberUserId === ctx.userId) return ctx.userId;
+    // Membro lança só em nome próprio; atribuir a outra pessoa é do administrador da família
+    if (!atLeast(ctx.role, 'ADMIN')) throw Errors.forbidden('Você só pode lançar em seu próprio nome.', 'OWN_TRANSACTIONS_ONLY');
     const m = await this.db.selectFrom('family_members').select('user_id').where('family_id', '=', ctx.familyId).where('user_id', '=', memberUserId).where('status', '=', 'ACTIVE').executeTakeFirst();
     if (!m) throw Errors.unprocessable('INVALID_REFERENCE', 'Membro inexistente nesta família.');
     return memberUserId;

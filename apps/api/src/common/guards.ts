@@ -28,13 +28,15 @@ export class JwtAuthGuard implements CanActivate {
   }
 }
 
-const ROLE_PT: Record<Role, string> = { OWNER: 'titular', ADMIN: 'administrador(a)', MEMBER: 'membro', VIEWER: 'leitor(a)' };
+const ROLE_PT: Record<Role, string> = { ADMIN: 'administrador(a) da família', MEMBER: 'membro', VIEWER: 'leitor(a)' };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Global: em toda rota com :familyId confirma que o usuário é membro ATIVO
  * daquela família e aplica @MinRole. Não membro recebe 404 (não revela existência).
+ * O administrador do sistema nunca entra em dados de família, mesmo que conste como membro.
+ * O leitor só acessa pelo painel web.
  */
 @Injectable()
 export class FamilyGuard implements CanActivate {
@@ -51,13 +53,18 @@ export class FamilyGuard implements CanActivate {
     const member = await this.db
       .selectFrom('family_members as m')
       .innerJoin('families as f', 'f.id', 'm.family_id')
+      .innerJoin('users as u', 'u.id', 'm.user_id')
       .select(['m.role'])
       .where('m.family_id', '=', familyId)
       .where('m.user_id', '=', req.user.id)
       .where('m.status', '=', 'ACTIVE')
       .where('f.deleted_at', 'is', null)
+      .where('u.is_admin', '=', false)
       .executeTakeFirst();
     if (!member) throw Errors.notFound('Família');
+    if (member.role === 'VIEWER' && req.user.client !== 'WEB') {
+      throw Errors.forbidden('O acesso de leitor é pelo painel web. Entre pelo navegador.', 'VIEWER_WEB_ONLY');
+    }
 
     req.family = { familyId, userId: req.user.id, role: member.role };
 

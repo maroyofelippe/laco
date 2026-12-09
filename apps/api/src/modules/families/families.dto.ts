@@ -1,19 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsOptional, IsString, IsUUID, Length, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import type { Role } from '../../db/types';
-
-export class CreateFamilyDto {
-  @ApiProperty({ example: 'Família Royo' }) @IsString() @Length(2, 120) name: string;
-}
 
 export class UpdateFamilyDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 120) name?: string;
 }
 
 export class UpdateMemberDto {
-  @ApiPropertyOptional({ enum: ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'] })
-  @IsOptional() @IsIn(['OWNER', 'ADMIN', 'MEMBER', 'VIEWER']) role?: Role;
+  @ApiPropertyOptional({ enum: ['ADMIN', 'MEMBER', 'VIEWER'] })
+  @IsOptional() @IsIn(['ADMIN', 'MEMBER', 'VIEWER']) role?: Role;
 
   @ApiPropertyOptional({ enum: ['ACTIVE', 'SUSPENDED'] })
   @IsOptional() @IsIn(['ACTIVE', 'SUSPENDED']) status?: 'ACTIVE' | 'SUSPENDED';
@@ -40,4 +36,11 @@ export class CreateInvitationDto {
 
 export class AcceptInvitationDto {
   @ApiProperty() @IsString() @Length(20, 200) token: string;
+}
+
+export class InvitationSignupDto {
+  @ApiProperty() @IsString() @Length(20, 200) token: string;
+  @ApiProperty({ example: 'Ana' }) @IsString() @Length(2, 120) name: string;
+  @ApiProperty({ minLength: 8 }) @IsString() @MinLength(8) @MaxLength(128) password: string;
+  @ApiPropertyOptional({ enum: ['ANDROID', 'WEB'], default: 'WEB' }) @IsOptional() @IsIn(['ANDROID', 'WEB']) client?: 'ANDROID' | 'WEB';
 }

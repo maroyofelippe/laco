@@ -17,6 +17,8 @@ import { IsEmail, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from '
 import { CurrentUser, Meta, type AppRequest, type AuthUser, type RequestMeta } from '../../common/context';
 import { Errors } from '../../common/errors';
 import { InjectDb, type Db } from '../../db/database';
+import type { Role } from '../../db/types';
+import { FamiliesService } from '../families/families.service';
 import { AdminService } from './admin.service';
 
 export class CreateUserDto {
@@ -24,6 +26,15 @@ export class CreateUserDto {
   @ApiProperty({ example: 'ana@exemplo.com' }) @IsEmail() @MaxLength(255) email: string;
   @ApiPropertyOptional({ description: 'Família em que a pessoa já entra ao ativar a conta' }) @IsOptional() @IsUUID() familyId?: string;
   @ApiPropertyOptional({ enum: ['ADMIN', 'MEMBER', 'VIEWER'], default: 'MEMBER' }) @IsOptional() @IsIn(['ADMIN', 'MEMBER', 'VIEWER']) role?: 'ADMIN' | 'MEMBER' | 'VIEWER';
+}
+
+export class AdminCreateFamilyDto {
+  @ApiProperty({ example: 'Família Royo' }) @IsString() @Length(2, 120) name: string;
+}
+
+export class AdminAddMemberDto {
+  @ApiProperty() @IsUUID() userId: string;
+  @ApiProperty({ enum: ['ADMIN', 'MEMBER', 'VIEWER'] }) @IsIn(['ADMIN', 'MEMBER', 'VIEWER']) role: Role;
 }
 
 /** Só administradores do sistema (users.is_admin). Consulta o banco a cada chamada: revogar vale na hora. */
@@ -45,7 +56,7 @@ export class SystemAdminGuard implements CanActivate {
 @UseGuards(SystemAdminGuard)
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(private readonly admin: AdminService, private readonly familiesSvc: FamiliesService) {}
 
   @Get('users')
   @ApiOperation({ summary: 'Lista os usuários do sistema' })
@@ -57,6 +68,19 @@ export class AdminController {
   @ApiOperation({ summary: 'Famílias disponíveis para incluir um novo usuário' })
   families() {
     return this.admin.listFamilies();
+  }
+
+  @Post('families')
+  @ApiOperation({ summary: 'Cria uma família (com as categorias padrão e sem membros)' })
+  createFamily(@CurrentUser() u: AuthUser, @Body() dto: AdminCreateFamilyDto, @Meta() meta: RequestMeta) {
+    return this.familiesSvc.createBySystemAdmin(u.id, dto.name, meta);
+  }
+
+  @Post('families/:id/members')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Inclui uma pessoa já cadastrada na família (no máximo 2 administradores; uma família por pessoa)' })
+  async addMember(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AdminAddMemberDto, @Meta() meta: RequestMeta) {
+    await this.familiesSvc.addExistingUser(u.id, id, dto.userId, dto.role, meta);
   }
 
   @Post('users')

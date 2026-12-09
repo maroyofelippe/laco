@@ -81,14 +81,14 @@ describe('Isolamento entre famílias e permissões', () => {
     await api(app, member).post(`/families/${f.familyId}/transactions`).send({ type: 'EXPENSE', amount: '1.00', description: 'x', categoryId: f.cat('Lazer'), accountId: priv.id, occurredOn: '2026-10-10' }).expect(403);
   });
 
-  it('convite só pode ser aceito pelo e-mail convidado; família nunca fica sem OWNER', async () => {
+  it('convite só pode ser aceito pelo e-mail convidado; família nunca fica sem administrador', async () => {
     const owner = await register(app, 'Dona');
     const intruso = await register(app, 'Intruso');
     const f = await setupFamily(app, owner);
     const inv = (await api(app, owner).post(`/families/${f.familyId}/invitations`).send({ email: 'outra.pessoa@teste.com', role: 'MEMBER' }).expect(201)).body;
     const r = await api(app, intruso).post('/invitations/accept').send({ token: inv.devInviteToken }).expect(403);
     expect(r.body.code).toBe('INVITATION_EMAIL_MISMATCH');
-    const last = await api(app, owner).patch(`/families/${f.familyId}/members/${owner.userId}`).send({ role: 'ADMIN' }).expect(422);
-    expect(last.body.code).toBe('LAST_OWNER');
+    const last = await api(app, owner).patch(`/families/${f.familyId}/members/${owner.userId}`).send({ role: 'MEMBER' }).expect(422);
+    expect(last.body.code).toBe('LAST_ADMIN');
   });
 });

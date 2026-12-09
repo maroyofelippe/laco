@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DB, type Db } from '../src/db/database';
-import { api, bootApp, register, uniq, type Session } from './helpers';
+import { api, bootApp, createFamily, register, uniq, type Session } from './helpers';
 
 describe('Administração de usuários e senhas', () => {
   let app: INestApplication;
@@ -45,7 +45,7 @@ describe('Administração de usuários e senhas', () => {
     const admin = await provisionalAdmin();
     const pwd = await api(app, admin).post('/me/password').send({ currentPassword: 'Senha@1234', newPassword: 'Nova@12345' }).expect(200);
     const a = { ...admin, token: pwd.body.accessToken };
-    const fam = (await api(app, a).post('/families').send({ name: 'Família Admin' }).expect(201)).body;
+    const fam = (await api(app, a).post('/admin/families').send({ name: 'Família Admin' }).expect(201)).body;
 
     const email = `${uniq('nova')}@teste.com`;
     const created = await api(app, a).post('/admin/users').send({ name: 'Nova Pessoa', email, familyId: fam.id, role: 'MEMBER' }).expect(201);
@@ -92,7 +92,7 @@ describe('Administração de usuários e senhas', () => {
     const admin = await provisionalAdmin();
     const a = { ...admin, token: (await api(app, admin).post('/me/password').send({ currentPassword: 'Senha@1234', newPassword: 'Nova@12345' }).expect(200)).body.accessToken };
     const owner = await register(app, 'Titular');
-    const fam = (await api(app, owner).post('/families').send({ name: 'Família Remoção' }).expect(201)).body;
+    const fam = { id: await createFamily(app, owner, 'Família Remoção') };
     const login = await api(app).post('/auth/login').send({ email: owner.email, password: 'Senha@1234' }).expect(200);
     await api(app, { ...owner, token: login.body.accessToken }).get('/me').expect(200);
     await new Promise((r) => setTimeout(r, 300)); // presença é gravada sem bloquear a requisição
@@ -113,14 +113,14 @@ describe('Administração de usuários e senhas', () => {
     await api(app, a).post('/admin/users').send({ name: 'De volta', email: owner.email }).expect(201);
   });
 
-  it('não remove a única pessoa titular de uma família com outros membros', async () => {
+  it('não remove o único administrador de uma família com outros membros', async () => {
     const admin = await provisionalAdmin();
     const a = { ...admin, token: (await api(app, admin).post('/me/password').send({ currentPassword: 'Senha@1234', newPassword: 'Nova@12345' }).expect(200)).body.accessToken };
     const owner = await register(app, 'Titular');
-    const fam = (await api(app, owner).post('/families').send({ name: 'Família Cheia' }).expect(201)).body;
+    const fam = { id: await createFamily(app, owner, 'Família Cheia') };
     const other = await register(app, 'Outro');
     const inv = (await api(app, owner).post(`/families/${fam.id}/invitations`).send({ email: other.email, role: 'MEMBER' }).expect(201)).body;
     await api(app, other).post('/invitations/accept').send({ token: inv.devInviteToken }).expect(200);
-    expect((await api(app, a).delete(`/admin/users/${owner.userId}`).expect(422)).body.code).toBe('LAST_OWNER');
+    expect((await api(app, a).delete(`/admin/users/${owner.userId}`).expect(422)).body.code).toBe('LAST_ADMIN');
   });
 });

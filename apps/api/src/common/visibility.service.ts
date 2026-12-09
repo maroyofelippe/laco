@@ -6,7 +6,7 @@ import { Errors } from './errors';
 
 /**
  * Visibilidade por recurso: contas e cartões FAMILY são vistos por todos os membros;
- * RESTRICTED só por OWNER/ADMIN, pelo titular ou por quem recebeu permissão.
+ * RESTRICTED só por ADMIN, pelo titular ou por quem recebeu permissão.
  */
 @Injectable()
 export class VisibilityService {

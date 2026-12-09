@@ -12,7 +12,8 @@ type DefaultMoney = ColumnType<string, string | number | undefined, string | num
 type Bool = ColumnType<boolean, boolean | undefined, boolean>;
 type Json<T> = ColumnType<T, string, string>;
 
-export type Role = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
+/** ADMIN = administrador familiar (até 2 por família), MEMBER = membro, VIEWER = leitor (só painel web). */
+export type Role = 'ADMIN' | 'MEMBER' | 'VIEWER';
 export type TxType = 'INCOME' | 'EXPENSE' | 'TRANSFER_IN' | 'TRANSFER_OUT' | 'CARD_PAYMENT';
 export type CategoryKind = 'INCOME' | 'EXPENSE' | 'TRANSFER';
 export type LimitScope = 'FAMILY' | 'CATEGORY' | 'ACCOUNT' | 'CARD' | 'MEMBER';
@@ -95,7 +96,7 @@ export interface FamilyInvitationsTable {
   id: string;
   family_id: string;
   email: string;
-  role: Exclude<Role, 'OWNER'>;
+  role: Role;
   token_hash: string;
   invited_by: string;
   status: ColumnType<'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED', 'PENDING' | undefined>;

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, Family, Meta, MinRole, type AuthUser, type FamilyContext, type RequestMeta } from '../../common/context';
-import { AcceptInvitationDto, CreateFamilyDto, CreateInvitationDto, SetPermissionsDto, UpdateFamilyDto, UpdateMemberDto } from './families.dto';
+import { CurrentUser, Family, Meta, MinRole, Public, type AuthUser, type FamilyContext, type RequestMeta } from '../../common/context';
+import { AcceptInvitationDto, CreateInvitationDto, InvitationSignupDto, SetPermissionsDto, UpdateFamilyDto, UpdateMemberDto } from './families.dto';
 import { FamiliesService } from './families.service';
 
 @ApiTags('Famílias')
@@ -11,9 +11,9 @@ export class FamiliesController {
   constructor(private readonly svc: FamiliesService) {}
 
   @Post('families')
-  @ApiOperation({ summary: 'Cria família; o criador vira OWNER e recebe categorias padrão' })
-  create(@CurrentUser() u: AuthUser, @Body() dto: CreateFamilyDto, @Meta() meta: RequestMeta) {
-    return this.svc.create(u, dto.name, meta);
+  @ApiOperation({ summary: 'Desativado: famílias são criadas pelo administrador do sistema (POST /admin/families)' })
+  create() {
+    return this.svc.create();
   }
 
   @Get('families/:familyId')
@@ -22,7 +22,7 @@ export class FamiliesController {
   }
 
   @Patch('families/:familyId')
-  @MinRole('OWNER')
+  @MinRole('ADMIN')
   update(@Family() ctx: FamilyContext, @Body() dto: UpdateFamilyDto, @Meta() meta: RequestMeta) {
     return this.svc.update(ctx, dto.name, meta);
   }
@@ -75,6 +75,13 @@ export class FamiliesController {
   @HttpCode(204)
   revoke(@Family() ctx: FamilyContext, @Param('id', ParseUUIDPipe) id: string, @Meta() meta: RequestMeta) {
     return this.svc.revokeInvitation(ctx, id, meta);
+  }
+
+  @Public()
+  @Post('invitations/signup')
+  @ApiOperation({ summary: 'Cria a conta pelo link do convite e já entra na família (devolve a sessão)' })
+  signup(@Body() dto: InvitationSignupDto, @Meta() meta: RequestMeta) {
+    return this.svc.signupByInvitation(dto, meta);
   }
 
   @Post('invitations/accept')
