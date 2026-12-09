@@ -81,6 +81,7 @@ export interface FamiliesTable {
   created_at: Ts;
   updated_at: Ts;
   deleted_at: NullableTs;
+  data_reset_at: NullableTs;
 }
 
 export interface FamilyMembersTable {

@@ -293,6 +293,37 @@ export class FamiliesService {
     }
   }
 
+  /** Administrador do sistema muda o papel de qualquer pessoa da família (inclusive administradores). */
+  async adminUpdateMember(actorId: string, familyId: string, userId: string, role: Role, meta: RequestMeta) {
+    await this.db.transaction().execute(async (trx) => {
+      await this.lockFamily(trx, familyId);
+      const target = await trx.selectFrom('family_members').select('role').where('family_id', '=', familyId).where('user_id', '=', userId).where('status', '<>', 'REMOVED').executeTakeFirst();
+      if (!target) throw Errors.notFound('Membro');
+      if (role === 'ADMIN' && target.role !== 'ADMIN') await this.assertAdminSlot(trx, familyId);
+      await trx.updateTable('family_members').set({ role }).where('family_id', '=', familyId).where('user_id', '=', userId).execute();
+      await this.assertHasAdminIfPeople(trx, familyId);
+      await this.audit.log({ familyId, actorUserId: actorId, action: 'admin.member_update', entityType: 'member', entityId: userId, diff: { from: target.role, to: role }, meta }, trx);
+    });
+  }
+
+  /** Administrador do sistema tira uma pessoa da família (o histórico de lançamentos é mantido). */
+  async adminRemoveMember(actorId: string, familyId: string, userId: string, meta: RequestMeta) {
+    await this.db.transaction().execute(async (trx) => {
+      await this.lockFamily(trx, familyId);
+      const r = await trx.updateTable('family_members').set({ status: 'REMOVED' }).where('family_id', '=', familyId).where('user_id', '=', userId).where('status', '<>', 'REMOVED').executeTakeFirst();
+      if (Number(r.numUpdatedRows) === 0) throw Errors.notFound('Membro');
+      await trx.deleteFrom('member_resource_permissions').where('family_id', '=', familyId).where('user_id', '=', userId).execute();
+      await this.assertHasAdminIfPeople(trx, familyId);
+      await this.audit.log({ familyId, actorUserId: actorId, action: 'admin.member_remove', entityType: 'member', entityId: userId, meta }, trx);
+    });
+  }
+
+  /** Família com pessoas precisa de um administrador; uma família vazia pode ficar sem nenhum. */
+  private async assertHasAdminIfPeople(trx: Db, familyId: string) {
+    const someone = await trx.selectFrom('family_members').select('user_id').where('family_id', '=', familyId).where('status', '=', 'ACTIVE').executeTakeFirst();
+    if (someone) await this.assertHasAdmin(trx, familyId);
+  }
+
   /** Inclui a pessoa na família dentro de uma transação, aplicando todas as regras de participação. */
   async addMemberInTx(trx: Db, familyId: string, userId: string, role: Role) {
     await this.lockFamily(trx, familyId);

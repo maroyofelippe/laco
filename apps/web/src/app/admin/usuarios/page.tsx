@@ -5,14 +5,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ConfirmButton, TrashIcon } from '@/components/ConfirmButton';
 import { CopyButton } from '@/components/CopyButton';
-import { LacoLogo } from '@/components/Logo';
+import { AdminHeader } from '@/components/AdminHeader';
 import { SubmitButton } from '@/components/SubmitButton';
 import { Badge, Banner, Card, PageHeader } from '@/components/ui';
 import { runAction, str } from '@/lib/actions';
 import { api } from '@/lib/api';
 import { dateTime, relativeTime, ROLE_LABEL } from '@/lib/format';
 import { getSession } from '@/lib/server-session';
-import { logoutAction } from '../../login/actions';
 
 export const metadata: Metadata = { title: 'Usuários' };
 
@@ -114,14 +113,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
 
   return (
     <div className="mx-auto max-w-6xl p-4 pt-16 md:p-8 md:pt-16">
-      <div className="mb-6 flex items-center justify-between">
-        <LacoLogo size={30} />
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/familias" className="font-semibold text-apoio hover:text-acento-texto">Famílias</Link>
-          <Link href={`/trocar-senha?back=${BACK}`} className="font-semibold text-apoio hover:text-acento-texto">Alterar senha</Link>
-          <form action={logoutAction}><button className="font-semibold text-apoio hover:text-despesa">Sair</button></form>
-        </div>
-      </div>
+      <AdminHeader back={BACK} />
       <PageHeader title="Usuários do sistema" subtitle="Crie contas e encaminhe o link de ativação. A pessoa define a própria senha ao abrir o link." />
       <Banner ok={sp.ok} err={sp.err} />
 

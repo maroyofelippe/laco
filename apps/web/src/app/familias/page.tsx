@@ -12,7 +12,7 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const session = await getSession();
   // Administrador do sistema não participa de famílias: o lugar dele é o painel de administração
-  if (session?.user.isAdmin) redirect('/admin/usuarios');
+  if (session?.user.isAdmin) redirect('/admin/familias');
   const families = await api<MyFamily[]>('/me/families');
   // Cada pessoa participa de uma única família
   if (families.length === 1 && !sp.ok && !sp.err) redirect(`/f/${families[0].id}/dashboard`);
