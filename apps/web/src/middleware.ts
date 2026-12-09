@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { apiUrl, COOKIE, cookieOptions, idleMs, sealSession, unsealSession, type Session } from './lib/session';
 
 const PUBLIC = ['/login'];
-/** Abertas com ou sem sessão (o link de ativação pode ser aberto no navegador de quem já está logado). */
-const OPEN = ['/ativar'];
+/** Abertas com ou sem sessão (links de ativação e de convite podem ser abertos no navegador de quem já está logado). */
+const OPEN = ['/ativar', '/convite'];
 const CHANGE_PASSWORD = '/trocar-senha';
 const REFRESH_BEFORE_MS = 60_000;
 

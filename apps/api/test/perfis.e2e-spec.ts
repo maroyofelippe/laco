@@ -127,6 +127,11 @@ describe('Perfis e regras de participação', () => {
     const famId = await createFamily(app, admin);
     const email = `${uniq('convidada')}@teste.com`;
     const inv = (await api(app, admin).post(`/families/${famId}/invitations`).send({ email, role: 'MEMBER' }).expect(201)).body;
+    expect(inv.inviteUrl).toMatch(/\/convite\?token=inv_/);
+    // a página pública do link mostra família, e-mail e papel
+    const preview = (await api(app).get(`/invitations/${inv.devInviteToken}`).expect(200)).body;
+    expect(preview).toMatchObject({ familyName: 'Família Teste', email, role: 'MEMBER', hasAccount: false });
+    await api(app).get('/invitations/inv_token_que_nao_existe_000000').expect(404);
 
     const s = await api(app).post('/invitations/signup').send({ token: inv.devInviteToken, name: 'Convidada', password: 'Minha@1234', client: 'ANDROID' }).expect(201);
     expect(s.body.user.email).toBe(email);
@@ -143,6 +148,7 @@ describe('Perfis e regras de participação', () => {
     // e-mail que já tem conta usa o aceite com login, não o cadastro
     const existente = await register(app, 'Existente');
     const eInv = (await api(app, admin).post(`/families/${famId}/invitations`).send({ email: existente.email, role: 'MEMBER' }).expect(201)).body;
+    expect((await api(app).get(`/invitations/${eInv.devInviteToken}`).expect(200)).body.hasAccount).toBe(true);
     expect((await api(app).post('/invitations/signup').send({ token: eInv.devInviteToken, name: 'Xis', password: 'Minha@1234' }).expect(409)).body.code).toBe('EMAIL_IN_USE');
   });
 });

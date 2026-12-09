@@ -12,12 +12,14 @@ export const monthRange = (d = todayISO()) => {
   return { from: `${d.slice(0, 7)}-01`, to: `${d.slice(0, 7)}-${String(last).padStart(2, '0')}` };
 };
 
-export const ROLE_LABEL: Record<string, string> = { OWNER: 'Titular', ADMIN: 'Administrador', MEMBER: 'Membro', VIEWER: 'Leitor' };
+export const ROLE_LABEL: Record<string, string> = { ADMIN: 'Administrador', MEMBER: 'Membro', VIEWER: 'Leitor' };
+/** Limite de administradores por família (regra da API). */
+export const MAX_FAMILY_ADMINS = 2;
 export const TYPE_LABEL: Record<string, string> = { INCOME: 'Receita', EXPENSE: 'Despesa', TRANSFER_IN: 'Transf. entrada', TRANSFER_OUT: 'Transf. saída', CARD_PAYMENT: 'Pag. fatura' };
 export const SCOPE_LABEL: Record<string, string> = { FAMILY: 'Família', CATEGORY: 'Categoria', ACCOUNT: 'Conta', CARD: 'Cartão', MEMBER: 'Membro' };
 export const PERIOD_LABEL: Record<string, string> = { WEEKLY: 'Semanal', MONTHLY: 'Mensal', CARD_CYCLE: 'Ciclo da fatura', CUSTOM: 'Personalizado' };
 export const STATUS_LABEL: Record<string, string> = { OPEN: 'Aberta', CLOSED: 'Fechada', PAID: 'Paga', PARTIAL: 'Parcial', OVERDUE: 'Vencida' };
-export const isAdmin = (role: string) => role === 'OWNER' || role === 'ADMIN';
+export const isAdmin = (role: string) => role === 'ADMIN';
 
 /** "agora", "há 5 min", "há 3 h", "ontem", "há 4 dias" ou a data, para datas antigas. */
 export const relativeTime = (d: string | null | undefined, now = Date.now()) => {

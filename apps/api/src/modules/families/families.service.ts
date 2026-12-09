@@ -190,11 +190,20 @@ export class FamiliesService {
         .execute();
       await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'invitation.create', entityType: 'invitation', entityId: id, diff: { email, role: dto.role }, meta }, trx);
     });
-    // Sem serviço de e-mail na fase local: o link é registrado no log e devolvido fora de produção
-    const link = `laco://convite/${token}`;
-    this.logger.log(`Convite para ${email}: ${link}`);
+    // Sem serviço de e-mail: quem convida recebe o link do painel web e o encaminha à pessoa
+    const inviteUrl = `${config.webUrl}/convite?token=${encodeURIComponent(token)}`;
+    if (!config.isProd) this.logger.log(`Convite para ${email}: ${inviteUrl}`);
     const inv = (await this.listInvitations(ctx)).find((i) => i.id === id)!;
-    return config.isProd ? inv : { ...inv, devInviteToken: token, devInviteLink: link };
+    return config.isProd ? { ...inv, inviteUrl } : { ...inv, inviteUrl, devInviteToken: token, devInviteLink: inviteUrl };
+  }
+
+  /** Dados do convite para a página pública do link (quem tem o link é a pessoa convidada). */
+  async previewInvitation(token: string) {
+    const inv = await this.pendingInvitation(token);
+    const fam = await this.db.selectFrom('families').select('name').where('id', '=', inv.family_id).where('deleted_at', 'is', null).executeTakeFirst();
+    if (!fam) throw Errors.notFound('Convite');
+    const user = await this.db.selectFrom('users').select('id').where('email', '=', inv.email).where('deleted_at', 'is', null).executeTakeFirst();
+    return { familyName: fam.name, email: inv.email, role: inv.role, expiresAt: inv.expires_at, hasAccount: !!user };
   }
 
   listInvitations(ctx: FamilyContext) {

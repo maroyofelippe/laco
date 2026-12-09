@@ -56,10 +56,14 @@ export async function migrate(opts: { reset?: boolean; database?: string; silent
     let count = 0;
     for (const file of files) {
       const sql = readFileSync(join(dir, file), 'utf8');
-      const checksum = createHash('sha256').update(sql).digest('hex');
+      // Soma calculada sobre LF: a mesma migração com CRLF (cópia no Windows) não conta como alterada
+      const lf = sql.replace(/\r\n/g, '\n');
+      const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+      const checksum = hash(lf);
+      const accepted = new Set([checksum, hash(sql), hash(lf.replace(/\n/g, '\r\n'))]);
       const prev = applied.get(file);
       if (prev) {
-        if (prev !== checksum) throw new Error(`Migração ${file} foi alterada depois de aplicada`);
+        if (!accepted.has(prev)) throw new Error(`Migração ${file} foi alterada depois de aplicada`);
         continue;
       }
       log(`Aplicando ${file}...`);

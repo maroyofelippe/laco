@@ -78,6 +78,13 @@ export class FamiliesController {
   }
 
   @Public()
+  @Get('invitations/:token')
+  @ApiOperation({ summary: 'Confere o link do convite (família, e-mail, papel e se a pessoa já tem conta)' })
+  preview(@Param('token') token: string) {
+    return this.svc.previewInvitation(token);
+  }
+
+  @Public()
   @Post('invitations/signup')
   @ApiOperation({ summary: 'Cria a conta pelo link do convite e já entra na família (devolve a sessão)' })
   signup(@Body() dto: InvitationSignupDto, @Meta() meta: RequestMeta) {
