@@ -19,7 +19,7 @@ export class TokenService {
 
   async signAccess(user: AuthUser): Promise<string> {
     const { priv } = await this.load();
-    return new SignJWT({ email: user.email, ...(user.mustChangePassword ? { pwd: true } : {}) })
+    return new SignJWT({ email: user.email, cli: user.client ?? 'ANDROID', ...(user.mustChangePassword ? { pwd: true } : {}) })
       .setProtectedHeader({ alg: 'ES256', typ: 'JWT' })
       .setSubject(user.id)
       .setIssuer(config.jwt.issuer)
@@ -37,7 +37,8 @@ export class TokenService {
         audience: config.jwt.audience,
         algorithms: ['ES256'],
       });
-      return { id: String(payload.sub), email: String(payload.email), mustChangePassword: payload.pwd === true };
+      // Tokens antigos sem 'cli' eram todos do app (o web sempre enviou client: WEB e recebe 'cli' a partir de agora)
+      return { id: String(payload.sub), email: String(payload.email), mustChangePassword: payload.pwd === true, client: payload.cli === 'WEB' ? 'WEB' : 'ANDROID' };
     } catch (e) {
       if ((e as { code?: string }).code === 'ERR_JWT_EXPIRED') throw Errors.unauthorized('TOKEN_EXPIRED', 'Token expirado');
       throw Errors.unauthorized('TOKEN_INVALID', 'Token inválido');

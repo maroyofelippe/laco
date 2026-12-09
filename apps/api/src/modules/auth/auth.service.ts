@@ -19,17 +19,28 @@ const sqlTs = (d: Date) => d.toISOString().slice(0, 23).replace('T', ' ');
 export class AuthService {
   constructor(@InjectDb() private readonly db: Db, private readonly tokens: TokenService, private readonly audit: AuditService) {}
 
-  async register(dto: RegisterDto, meta: RequestMeta) {
+  /**
+   * Cadastro aberto desativado: contas nascem pelo administrador do sistema, pelo administrador
+   * da família (painel web) ou pelo link de convite da família. Mantido só para responder com
+   * uma mensagem clara a versões antigas do app.
+   */
+  async register(_dto: RegisterDto, _meta: RequestMeta): Promise<never> {
+    throw Errors.forbidden('O cadastro é feito por quem administra a família. Peça um convite.', 'REGISTRATION_CLOSED');
+  }
+
+  /** Cria a conta (usado pelo convite da família); a participação é responsabilidade de quem chama. */
+  async createAccount(dto: { name: string; email: string; password: string }, meta: RequestMeta, trx?: Db) {
+    const db = trx ?? this.db;
     const email = dto.email.trim().toLowerCase();
-    const exists = await this.db.selectFrom('users').select('id').where('email', '=', email).executeTakeFirst();
-    if (exists) throw Errors.conflict('EMAIL_IN_USE', 'Este e-mail já está cadastrado.');
+    const exists = await db.selectFrom('users').select('id').where('email', '=', email).executeTakeFirst();
+    if (exists) throw Errors.conflict('EMAIL_IN_USE', 'Este e-mail já está cadastrado. Entre com ele e aceite o convite.');
     const id = newId();
-    await this.db
+    await db
       .insertInto('users')
       .values({ id, email, name: dto.name.trim(), password_hash: await argon2.hash(dto.password, ARGON) })
       .execute();
-    await this.audit.log({ actorUserId: id, action: 'user.register', entityType: 'user', entityId: id, meta });
-    return this.issueSession(id, dto.client ?? 'ANDROID', null);
+    await this.audit.log({ actorUserId: id, action: 'user.register', entityType: 'user', entityId: id, meta }, db);
+    return id;
   }
 
   async login(dto: LoginDto, meta: RequestMeta) {
@@ -94,9 +105,10 @@ export class AuthService {
       await this.revokeChain(row.chain_id);
       throw Errors.unauthorized('REFRESH_REUSED', 'Sessão encerrada por segurança. Entre novamente.');
     }
+    await this.assertClientAllowed(row.user_id, row.client);
     const u = await this.db.selectFrom('users').select(['email', 'must_change_password']).where('id', '=', row.user_id).executeTakeFirstOrThrow();
     return {
-      accessToken: await this.tokens.signAccess({ id: row.user_id, email: u.email, mustChangePassword: u.must_change_password }),
+      accessToken: await this.tokens.signAccess({ id: row.user_id, email: u.email, mustChangePassword: u.must_change_password, client: row.client }),
       accessTokenExpiresIn: config.jwt.accessTtl,
       refreshToken: next.token,
     };
@@ -206,7 +218,21 @@ export class AuthService {
     return { id, token };
   }
 
-  private async issueSession(userId: string, client: 'ANDROID' | 'WEB', deviceId: string | null) {
+  /** O leitor da família só entra pelo painel web (decisão de produto). */
+  private async assertClientAllowed(userId: string, client: 'ANDROID' | 'WEB') {
+    if (client === 'WEB') return;
+    const viewer = await this.db
+      .selectFrom('family_members')
+      .select('role')
+      .where('user_id', '=', userId)
+      .where('status', '=', 'ACTIVE')
+      .where('role', '=', 'VIEWER')
+      .executeTakeFirst();
+    if (viewer) throw Errors.forbidden('O acesso de leitor é pelo painel web. Entre pelo navegador.', 'VIEWER_WEB_ONLY');
+  }
+
+  async issueSession(userId: string, client: 'ANDROID' | 'WEB', deviceId: string | null) {
+    await this.assertClientAllowed(userId, client);
     const u = await this.db
       .selectFrom('users')
       .select(['id', 'name', 'email', 'is_admin', 'must_change_password'])
@@ -224,7 +250,7 @@ export class AuthService {
       .orderBy('f.name')
       .execute();
     return {
-      accessToken: await this.tokens.signAccess({ id: user.id, email: user.email, mustChangePassword: user.mustChangePassword }),
+      accessToken: await this.tokens.signAccess({ id: user.id, email: user.email, mustChangePassword: user.mustChangePassword, client }),
       accessTokenExpiresIn: config.jwt.accessTtl,
       refreshToken: refresh.token,
       user,

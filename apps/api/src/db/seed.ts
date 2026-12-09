@@ -5,10 +5,10 @@
  *   npm run db:seed
  *
  * Usuários (senha Demo@1234):
- *   marco@laco.example  OWNER   da Família Demo
- *   ana@laco.example    ADMIN   da Família Demo
+ *   marco@laco.example  ADMIN   da Família Demo
+ *   ana@laco.example    ADMIN   da Família Demo (segundo administrador)
  *   leo@laco.example    MEMBER  da Família Demo (vê só contas FAMILY + as permitidas)
- *   carla@outra.laco.example OWNER   de outra família (para testar isolamento)
+ *   carla@outra.laco.example ADMIN   de outra família (para testar isolamento)
  */
 import { NestFactory } from '@nestjs/core';
 import { sql } from 'kysely';
@@ -53,19 +53,23 @@ async function main() {
   }
 
   console.log('Criando usuários...');
-  const marco = (await auth.register({ name: 'Marco', email: 'marco@laco.example', password: PASSWORD }, meta)).user;
-  const ana = (await auth.register({ name: 'Ana', email: 'ana@laco.example', password: PASSWORD }, meta)).user;
-  const leo = (await auth.register({ name: 'Léo', email: 'leo@laco.example', password: PASSWORD }, meta)).user;
-  const carla = (await auth.register({ name: 'Carla', email: 'carla@outra.laco.example', password: PASSWORD }, meta)).user;
+  const person = async (name: string, email: string) => ({ id: await auth.createAccount({ name, email, password: PASSWORD }, meta), email });
+  const marco = await person('Marco', 'marco@laco.example');
+  const ana = await person('Ana', 'ana@laco.example');
+  const leo = await person('Léo', 'leo@laco.example');
+  const carla = await person('Carla', 'carla@outra.laco.example');
 
   console.log('Criando famílias e convites...');
-  const fam = await families.create({ id: marco.id, email: marco.email }, 'Família Demo', meta);
-  const owner: FamilyContext = { familyId: fam.id, userId: marco.id, role: 'OWNER' };
+  // Famílias são criadas pelo administrador do sistema; aqui o próprio Marco aparece como autor
+  const fam = await families.createBySystemAdmin(marco.id, 'Família Demo', meta);
+  await families.addExistingUser(marco.id, fam.id, marco.id, 'ADMIN', meta);
+  const owner: FamilyContext = { familyId: fam.id, userId: marco.id, role: 'ADMIN' };
   for (const [u, role] of [[ana, 'ADMIN'], [leo, 'MEMBER']] as const) {
     const inv = (await families.invite(owner, { email: u.email, role }, meta)) as { devInviteToken: string };
     await families.accept({ id: u.id, email: u.email }, inv.devInviteToken, meta);
   }
-  const other = await families.create({ id: carla.id, email: carla.email }, 'Família Outra', meta);
+  const other = await families.createBySystemAdmin(carla.id, 'Família Outra', meta);
+  await families.addExistingUser(carla.id, other.id, carla.id, 'ADMIN', meta);
 
   const cats = await db.selectFrom('categories').select(['id', 'name', 'kind']).where('family_id', '=', fam.id).execute();
   const cat = (name: string) => cats.find((c) => c.name === name)!.id;
@@ -78,11 +82,11 @@ async function main() {
   const contaMarco = await accounts.create(owner, { type: 'CHECKING', name: 'Nubank Marco (pessoal)', bankCode: '260', openingBalance: '2200.00', openingDate: start, ownerUserId: marco.id, visibility: 'RESTRICTED' }, meta);
   const nubank = await cards.create(owner, { name: 'Nubank', brand: 'Mastercard', last4: '4821', creditLimit: '9000.00', closingDay: 3, dueDay: 10, paymentAccountId: conjunta.id }, meta);
   const itauVisa = await cards.create(owner, { name: 'Itaú Visa', brand: 'Visa', last4: '1077', creditLimit: '6000.00', closingDay: 25, dueDay: 5, paymentAccountId: conjunta.id }, meta);
-  await accounts.create({ familyId: other.id, userId: carla.id, role: 'OWNER' }, { type: 'CHECKING', name: 'Conta da Carla', openingBalance: '999.00', openingDate: start }, meta);
+  await accounts.create({ familyId: other.id, userId: carla.id, role: 'ADMIN' }, { type: 'CHECKING', name: 'Conta da Carla', openingBalance: '999.00', openingDate: start }, meta);
 
   console.log('Gerando lançamentos de 6 meses...');
   const people = [marco.id, ana.id, leo.id];
-  const asUser = (userId: string): FamilyContext => ({ familyId: fam.id, userId, role: userId === marco.id ? 'OWNER' : userId === ana.id ? 'ADMIN' : 'MEMBER' });
+  const asUser = (userId: string): FamilyContext => ({ familyId: fam.id, userId, role: userId === leo.id ? 'MEMBER' : 'ADMIN' });
   const merchants: Record<string, string[]> = {
     Mercado: ['Supermercado Dia', 'Carrefour', 'Pão de Açúcar', 'Assaí Atacadista', 'Hortifruti'],
     Delivery: ['iFood', 'Rappi', 'Zé Delivery'],
@@ -182,7 +186,7 @@ async function main() {
 
   console.log(`\nPronto: ${count} lançamentos avulsos + parcelas/transferências, ${Number(alerts.n)} alerta(s) (${created.length} na reavaliação final).`);
   console.log(`Família Demo: ${fam.id}`);
-  console.log('Logins (senha Demo@1234): marco@laco.example (OWNER), ana@laco.example (ADMIN), leo@laco.example (MEMBER), carla@outra.laco.example (outra família)');
+  console.log('Logins (senha Demo@1234): marco@laco.example (ADMIN), ana@laco.example (ADMIN), leo@laco.example (MEMBER), carla@outra.laco.example (outra família)');
   await app.close();
 }
 

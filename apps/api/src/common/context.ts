@@ -7,7 +7,14 @@ export interface AuthUser {
   email: string;
   /** Senha provisória: até trocar, só as rotas @AllowPendingPassword() respondem. */
   mustChangePassword?: boolean;
+  /** De onde veio a sessão: o leitor da família só entra pelo painel web. */
+  client?: Client;
 }
+
+export type Client = 'ANDROID' | 'WEB';
+
+/** Máximo de administradores familiares ativos por família. */
+export const MAX_FAMILY_ADMINS = 2;
 
 export interface FamilyContext {
   familyId: string;
@@ -26,10 +33,10 @@ export const ALLOW_PENDING_PASSWORD = 'allowPendingPassword';
 export const AllowPendingPassword = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
 
 export const MIN_ROLE = 'minRole';
-/** Papel mínimo na família da rota (OWNER > ADMIN > MEMBER > VIEWER). */
+/** Papel mínimo na família da rota (ADMIN > MEMBER > VIEWER). */
 export const MinRole = (role: Role) => SetMetadata(MIN_ROLE, role);
 
-export const ROLE_RANK: Record<Role, number> = { VIEWER: 1, MEMBER: 2, ADMIN: 3, OWNER: 4 };
+export const ROLE_RANK: Record<Role, number> = { VIEWER: 1, MEMBER: 2, ADMIN: 3 };
 export const atLeast = (role: Role, min: Role) => ROLE_RANK[role] >= ROLE_RANK[min];
 
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthUser => {

@@ -22,8 +22,8 @@ class CreateLimitDto {
   @ApiPropertyOptional({ example: [80, 100], default: [80, 100] })
   @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(4) @ArrayUnique() @IsInt({ each: true }) @Min(1, { each: true }) @Max(200, { each: true })
   thresholds?: number[];
-  @ApiPropertyOptional({ example: ['OWNER', 'ADMIN', 'MEMBER'] })
-  @IsOptional() @IsArray() @ArrayMinSize(1) @IsIn(['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'], { each: true })
+  @ApiPropertyOptional({ example: ['ADMIN', 'MEMBER'] })
+  @IsOptional() @IsArray() @ArrayMinSize(1) @IsIn(['ADMIN', 'MEMBER', 'VIEWER'], { each: true })
   notifyRoles?: Role[];
 }
 
@@ -31,7 +31,7 @@ class UpdateLimitDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 80) name?: string;
   @ApiPropertyOptional() @IsOptional() @Matches(MONEY_RE, { message: `amount ${MONEY_MSG}` }) amount?: string;
   @ApiPropertyOptional() @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(4) @ArrayUnique() @IsInt({ each: true }) @Min(1, { each: true }) @Max(200, { each: true }) thresholds?: number[];
-  @ApiPropertyOptional() @IsOptional() @IsArray() @ArrayMinSize(1) @IsIn(['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'], { each: true }) notifyRoles?: Role[];
+  @ApiPropertyOptional() @IsOptional() @IsArray() @ArrayMinSize(1) @IsIn(['ADMIN', 'MEMBER', 'VIEWER'], { each: true }) notifyRoles?: Role[];
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
@@ -63,7 +63,7 @@ export class LimitsController {
         id, family_id: ctx.familyId, name: dto.name.trim(), scope_type: dto.scopeType, scope_id: dto.scopeType === 'FAMILY' ? null : dto.scopeId!,
         include_subcategories: dto.includeSubcategories ?? true, period: dto.period, custom_start: dto.customStart ?? null, custom_end: dto.customEnd ?? null,
         amount: dto.amount, thresholds: JSON.stringify([...(dto.thresholds ?? [80, 100])].sort((a, b) => a - b)),
-        notify_roles: JSON.stringify(dto.notifyRoles ?? ['OWNER', 'ADMIN', 'MEMBER']), is_active: true, created_by: ctx.userId,
+        notify_roles: JSON.stringify(dto.notifyRoles ?? ['ADMIN', 'MEMBER']), is_active: true, created_by: ctx.userId,
       })
       .execute();
     await this.audit.log({ familyId: ctx.familyId, actorUserId: ctx.userId, action: 'limit.create', entityType: 'limit', entityId: id, diff: dto, meta });
